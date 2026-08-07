@@ -9,6 +9,17 @@ function mapCohort(row: Record<string, unknown>): Cohort {
         isActive: row.is_active as boolean,
         parishId: row.parish_id as string,
         createdAt: new Date(row.created_at as string),
+        // Enrollment is deliberately orthogonal to `isActive`: sign-ups are for
+        // an UPCOMING cohort, which is not the one currently running. Defaults
+        // are applied here so rows written before the migration still map.
+        enrollmentState:
+            (row.enrollment_state as Cohort["enrollmentState"]) ?? "draft",
+        signupOpensAt: row.signup_opens_at
+            ? new Date(row.signup_opens_at as string)
+            : null,
+        signupClosesAt: row.signup_closes_at
+            ? new Date(row.signup_closes_at as string)
+            : null,
     }
 }
 

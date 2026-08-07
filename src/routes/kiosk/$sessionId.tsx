@@ -16,9 +16,9 @@ import { useCohorts } from "@/hooks/use-cohorts"
 import { useParish } from "@/hooks/use-parish"
 import { useParticipants } from "@/hooks/use-participants"
 import {
+    useMarkAttendance,
     useSession,
     useSessionAttendance,
-    useUpdateAttendance,
 } from "@/hooks/use-sessions"
 import { useStages } from "@/hooks/use-stages"
 import { useVirtualKeyboard } from "@/hooks/use-virtual-keyboard"
@@ -40,7 +40,6 @@ type KioskScreen =
     | { type: "pin-enter" }
     | { type: "list" }
     | { type: "confirm"; participant: Participant }
-    | { type: "update-info"; participant: Participant }
     | { type: "success"; participant: Participant }
     | { type: "walk-in" }
     | { type: "walk-in-success"; name: string }
@@ -53,12 +52,19 @@ function KioskCheckIn() {
     const { data: parish, isLoading: loadingParish } = useParish(
         session?.parishId,
     )
-    const { data: cohorts } = useCohorts()
+    const { data: cohorts, isLoading: loadingCohorts } = useCohorts()
     const sessionCohort = cohorts?.find((c) => c.id === session?.cohortId)
+
+    // FAIL CLOSED. If this session has no resolvable cohort we fetch nothing
+    // and render an error, rather than falling through to an unfiltered query
+    // that would put every participant in the parish on a public tablet.
+    // (BACKLOG PRIV-1)
+    const cohortResolved = Boolean(sessionCohort)
+    const cohortMissing = !loadingSession && !loadingCohorts && !cohortResolved
     const { data: participants, isLoading: loadingParticipants } =
-        useParticipants(sessionCohort?.name)
+        useParticipants(sessionCohort?.name, { enabled: cohortResolved })
     const { data: existingAttendance } = useSessionAttendance(sessionId)
-    const updateAttendance = useUpdateAttendance()
+    const markAttendance = useMarkAttendance()
     const { data: stages } = useStages()
     const registerWalkIn = useRegisterWalkIn()
 
@@ -146,19 +152,21 @@ function KioskCheckIn() {
             setCheckedIn(newCheckedIn)
             setScreen({ type: "success", participant })
 
-            // Build full attendance records and persist
-            const allActive = (participants ?? []).filter(
-                (p) => p.status === "active",
-            )
-            const records = allActive.map((p) => ({
-                participantId: p.id,
-                status: newCheckedIn.has(p.id)
-                    ? ("present" as const)
-                    : ("unmarked" as const),
-            }))
-            updateAttendance.mutate({ sessionId, records })
+            // Mark ONLY this person present.
+            //
+            // This used to rebuild the whole roster and write "unmarked" for
+            // everyone not in `checkedIn` — which is seeded from `present` rows
+            // only. So every tap reset every absent/excused mark a catechist had
+            // entered for the session, and deleted pending walk-ins (they are
+            // not `status === "active"`, so the rebuild excluded them entirely).
+            // Deterministic, not a race. (BACKLOG DATA-1, DATA-5)
+            markAttendance.mutate({
+                sessionId,
+                participantId: participant.id,
+                status: "present",
+            })
         },
-        [checkedIn, participants, sessionId, updateAttendance],
+        [checkedIn, sessionId, markAttendance],
     )
 
     // Auto-reset from success screens
@@ -200,6 +208,30 @@ function KioskCheckIn() {
         return (
             <div className="flex h-dvh items-center justify-center bg-background">
                 <Loader2 className="h-12 w-12 animate-spin text-muted-foreground" />
+            </div>
+        )
+    }
+
+    // ========================================================================
+    // Cohort could not be resolved — refuse to show a roster (BACKLOG PRIV-1)
+    // ========================================================================
+    if (cohortMissing) {
+        return (
+            <div className="flex h-dvh flex-col items-center justify-center gap-4 bg-background px-8 text-center">
+                <h1 className="text-2xl font-semibold">
+                    This session isn't ready for check-in
+                </h1>
+                <p className="max-w-md text-muted-foreground">
+                    It isn't linked to a group yet. Please ask a catechist to
+                    set the group for this session, then start the kiosk again.
+                </p>
+                <button
+                    type="button"
+                    onClick={() => navigate({ to: "/sessions" })}
+                    className="mt-2 h-11 rounded-lg bg-primary px-6 text-sm font-medium text-primary-foreground"
+                >
+                    Back to sessions
+                </button>
             </div>
         )
     }
@@ -311,44 +343,7 @@ function KioskCheckIn() {
             <ConfirmScreen
                 participant={screen.participant}
                 onConfirm={() => handleCheckIn(screen.participant)}
-                onUpdateInfo={() =>
-                    setScreen({
-                        type: "update-info",
-                        participant: screen.participant,
-                    })
-                }
                 onCancel={() => setScreen({ type: "list" })}
-            />
-        )
-    }
-
-    // ========================================================================
-    // Update Info Screen
-    // ========================================================================
-    if (screen.type === "update-info") {
-        return (
-            <WalkInScreen
-                title="Update Info"
-                subtitle="Confirm or update your details"
-                submitLabel="Save & Check In"
-                initialValues={{
-                    firstName: screen.participant.firstName,
-                    lastName: screen.participant.lastName,
-                    email: screen.participant.email ?? "",
-                    type:
-                        (screen.participant.type as ParticipantType) ??
-                        "catechumen",
-                }}
-                onRegister={async () => {
-                    handleCheckIn(screen.participant)
-                }}
-                isSubmitting={false}
-                onCancel={() =>
-                    setScreen({
-                        type: "confirm",
-                        participant: screen.participant,
-                    })
-                }
             />
         )
     }
@@ -835,12 +830,10 @@ function KioskCheckIn() {
 function ConfirmScreen({
     participant,
     onConfirm,
-    onUpdateInfo,
     onCancel,
 }: {
     participant: Participant
     onConfirm: () => void
-    onUpdateInfo: () => void
     onCancel: () => void
 }) {
     return (
@@ -872,7 +865,17 @@ function ConfirmScreen({
                     Check Me In
                 </button>
 
-                {/* Secondary actions */}
+                {/*
+                    "Update Info" was removed here. It opened a form, collected
+                    edits, and discarded every one of them while the button read
+                    "Save & Check In" (BACKLOG UX-4).
+
+                    It should not simply be wired up: this is an unauthenticated
+                    tablet in a public lobby, and letting it write directly to
+                    participant records is the same mistake the moderated intake
+                    design exists to avoid. Re-add it as a change REQUEST that a
+                    director reviews, alongside the inquiries queue.
+                */}
                 <div className="mt-3 flex gap-3">
                     <button
                         type="button"
@@ -880,13 +883,6 @@ function ConfirmScreen({
                         className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
                     >
                         Not Me
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onUpdateInfo}
-                        className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
-                    >
-                        Update Info
                     </button>
                 </div>
             </div>

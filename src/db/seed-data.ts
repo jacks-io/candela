@@ -1,6 +1,6 @@
 import { faker } from "@faker-js/faker"
 import { config } from "dotenv"
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import {
     attendance,
@@ -52,14 +52,37 @@ const SESSION_TOPICS = [
 async function seedData() {
     console.log("Seeding realistic data...")
 
-    // ── Cleanup: remove old demo data (order matters for FK constraints) ──
-    console.log("Cleaning up old data...")
-    await db.delete(attendance)
-    await db.delete(stageTransitions)
-    await db.delete(sacramentsReceived)
-    await db.delete(sessions)
-    await db.delete(participants)
-    await db.delete(sponsors)
+    // ── Cleanup: remove old demo data for THIS PARISH ONLY ──
+    //
+    // These six deletes previously ran with no WHERE clause at all, so
+    // `pnpm db:seed` destroyed every parish's participants, sponsors, sessions,
+    // attendance, sacramental records and stage transitions — from a script
+    // whose name gives no hint of it. attendance, sacraments_received and
+    // stage_transitions carry no parish_id, so they are scoped through their
+    // participants. (BACKLOG DATA-4)
+    console.log(`Cleaning up old data for parish ${PARISH_ID}...`)
+
+    const parishParticipants = await db
+        .select({ id: participants.id })
+        .from(participants)
+        .where(eq(participants.parishId, PARISH_ID))
+    const participantIds = parishParticipants.map((p) => p.id)
+
+    if (participantIds.length > 0) {
+        await db
+            .delete(attendance)
+            .where(inArray(attendance.participantId, participantIds))
+        await db
+            .delete(stageTransitions)
+            .where(inArray(stageTransitions.participantId, participantIds))
+        await db
+            .delete(sacramentsReceived)
+            .where(inArray(sacramentsReceived.participantId, participantIds))
+    }
+
+    await db.delete(sessions).where(eq(sessions.parishId, PARISH_ID))
+    await db.delete(participants).where(eq(participants.parishId, PARISH_ID))
+    await db.delete(sponsors).where(eq(sponsors.parishId, PARISH_ID))
     await db.delete(cohorts).where(eq(cohorts.parishId, PARISH_ID))
     console.log("Cleanup complete")
 

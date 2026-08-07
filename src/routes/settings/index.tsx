@@ -1952,24 +1952,73 @@ function EditTeamMemberSheet({
 function DangerZone({ parishId }: { parishId: string | undefined }) {
     const [step, setStep] = useState<0 | 1 | 2>(0)
     const [isClearing, setIsClearing] = useState(false)
+    const [clearError, setClearError] = useState<string | null>(null)
     const queryClient = useQueryClient()
 
     const handleClearData = async () => {
         if (!parishId) return
         setIsClearing(true)
+        setClearError(null)
         try {
-            // Delete in dependency order: attendance → sacraments → stage_transitions → sponsors → participants → sessions → cohorts
-            await supabase.from("attendance").delete().neq("id", "")
-            await supabase.from("sacraments_received").delete().neq("id", "")
-            await supabase.from("stage_transitions").delete().neq("id", "")
-            await supabase.from("sponsors").delete().neq("id", "")
-            await supabase.from("participants").delete().neq("id", "")
-            await supabase.from("sessions").delete().neq("id", "")
-            await supabase.from("cohorts").delete().eq("parish_id", parishId)
+            // Every delete is scoped to THIS parish.
+            //
+            // These previously used `.neq("id", "")`, which matches every row —
+            // so "Clear Data" wiped every parish in the database, despite
+            // receiving and guarding on parishId. attendance,
+            // sacraments_received and stage_transitions carry no parish_id, so
+            // they are scoped through their participants. (BACKLOG DATA-3)
+            const { data: parishParticipants, error: pErr } = await supabase
+                .from("participants")
+                .select("id")
+                .eq("parish_id", parishId)
+            if (pErr) throw pErr
+
+            const participantIds = (parishParticipants ?? []).map((p) => p.id)
+
+            if (participantIds.length > 0) {
+                for (const table of [
+                    "attendance",
+                    "sacraments_received",
+                    "stage_transitions",
+                ] as const) {
+                    const { error } = await supabase
+                        .from(table)
+                        .delete()
+                        .in("participant_id", participantIds)
+                    if (error) throw error
+                }
+            }
+
+            for (const table of [
+                "sponsors",
+                "participants",
+                "sessions",
+            ] as const) {
+                const { error } = await supabase
+                    .from(table)
+                    .delete()
+                    .eq("parish_id", parishId)
+                if (error) throw error
+            }
+
+            const { error: cohortErr } = await supabase
+                .from("cohorts")
+                .delete()
+                .eq("parish_id", parishId)
+            if (cohortErr) throw cohortErr
+
             queryClient.invalidateQueries()
+            setStep(0)
+        } catch (err) {
+            // Previously this closed and reported success in `finally`
+            // regardless of whether anything failed. (BACKLOG UX-9)
+            setClearError(
+                err instanceof Error
+                    ? err.message
+                    : "Could not clear data. Nothing may have been removed.",
+            )
         } finally {
             setIsClearing(false)
-            setStep(0)
         }
     }
 
@@ -1982,6 +2031,15 @@ function DangerZone({ parishId }: { parishId: string | undefined }) {
                 Permanently delete all participant, session, and cohort data.
                 Parish settings and user accounts are preserved.
             </p>
+
+            {clearError && (
+                <p
+                    role="alert"
+                    className="mb-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+                >
+                    {clearError}
+                </p>
+            )}
 
             {step === 0 && (
                 <button

@@ -10,9 +10,23 @@ import type {
     Stage,
 } from "@/lib/types"
 
-export function useParticipants(cohortYear?: string) {
+/**
+ * @param cohortYear  Filter to one cohort. Omitted = every participant in the
+ *                    parish, which is correct for staff screens only.
+ * @param options.enabled
+ *   Pass `false` to fetch nothing. Callers that MUST be cohort-scoped have to
+ *   fail closed: the kiosk previously passed `sessionCohort?.name`, and when a
+ *   session had no cohort that became `undefined`, the filter below silently
+ *   dropped, and every participant in the parish rendered full-screen on an
+ *   unattended lobby tablet. (BACKLOG PRIV-1)
+ */
+export function useParticipants(
+    cohortYear?: string,
+    options?: { enabled?: boolean },
+) {
     return useQuery({
         queryKey: ["participants", { cohortYear }],
+        enabled: options?.enabled ?? true,
         queryFn: async (): Promise<ParticipantWithRelations[]> => {
             let query = supabase
                 .from("participants")

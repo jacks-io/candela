@@ -21,7 +21,33 @@ type FormFieldProps = {
     /** Error message. Announced via role="alert" and marks the control invalid. */
     error?: React.ReactNode
     required?: boolean
+    /** Merged onto the wrapper. */
     className?: string
+    /**
+     * Bind to a caller-supplied id instead of a generated one. Use when an error
+     * summary or a "jump to field" link needs a stable target. Defaults to
+     * `useId()`, which is what makes the label association impossible to forget.
+     */
+    id?: string
+    /**
+     * Wrapper spacing utility. Defaults to `"space-y-1.5"`.
+     *
+     * Pass `false` when the call site already spaces its own parts — e.g. a label
+     * carrying `mb-1` — so adopting this component costs zero visual change.
+     */
+    spacing?: string | false
+    /**
+     * Merged onto the `<Label>`. The 61 hand-rolled label sites this component
+     * exists to absorb (BACKLOG A11Y-1/A11Y-2) do not all look alike; the most
+     * common shape is `mb-1 block text-xs font-medium text-muted-foreground`.
+     * `cn()` resolves the conflicts, so passing that string reproduces the
+     * existing appearance exactly while gaining the `htmlFor` binding.
+     */
+    labelClassName?: string
+    /** Merged onto the hint paragraph. */
+    hintClassName?: string
+    /** Merged onto the error paragraph. */
+    errorClassName?: string
     children: (control: FieldControlProps) => React.ReactNode
 }
 
@@ -38,6 +64,16 @@ type FormFieldProps = {
  *             <Input {...control} type="email" value={v} onChange={onChange} />
  *         )}
  *     </FormField>
+ *
+ * Adopting a site whose label is already styled, with no visual change:
+ *
+ *     <FormField
+ *         label="Email"
+ *         spacing={false}
+ *         labelClassName="mb-1 block text-xs font-medium text-muted-foreground"
+ *     >
+ *         {(control) => <Input {...control} />}
+ *     </FormField>
  */
 export function FormField({
     label,
@@ -45,9 +81,15 @@ export function FormField({
     error,
     required,
     className,
+    id: idProp,
+    spacing = "space-y-1.5",
+    labelClassName,
+    hintClassName,
+    errorClassName,
     children,
 }: FormFieldProps) {
-    const id = useId()
+    const generatedId = useId()
+    const id = idProp ?? generatedId
     const hintId = `${id}-hint`
     const errorId = `${id}-error`
 
@@ -57,8 +99,11 @@ export function FormField({
             .join(" ") || undefined
 
     return (
-        <div className={cn("space-y-1.5", className)}>
-            <Label htmlFor={id}>
+        <div
+            data-slot="form-field"
+            className={cn(spacing || undefined, className)}
+        >
+            <Label htmlFor={id} className={labelClassName}>
                 {label}
                 {required && (
                     <>
@@ -78,7 +123,14 @@ export function FormField({
             })}
 
             {hint && !error && (
-                <p id={hintId} className="text-xs text-muted-foreground">
+                <p
+                    id={hintId}
+                    data-slot="form-field-hint"
+                    className={cn(
+                        "text-xs text-muted-foreground",
+                        hintClassName,
+                    )}
+                >
                     {hint}
                 </p>
             )}
@@ -86,7 +138,8 @@ export function FormField({
                 <p
                     id={errorId}
                     role="alert"
-                    className="text-xs text-destructive"
+                    data-slot="form-field-error"
+                    className={cn("text-xs text-destructive", errorClassName)}
                 >
                     {error}
                 </p>

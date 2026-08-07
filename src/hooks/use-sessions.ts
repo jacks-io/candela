@@ -171,26 +171,95 @@ export function useUpdateAttendance() {
                 status: Attendance["status"]
             }>
         }) => {
-            // Upsert attendance records — delete existing for session then insert
+            // Replace ONLY the participants in this payload.
+            //
+            // This previously deleted every row for the session and re-inserted
+            // from client state, so any participant the caller did not know
+            // about was silently erased — a walk-in registered after the page
+            // loaded, or a mark saved by a second device. Scoping the delete to
+            // the submitted participant ids removes that whole class of loss.
+            // (BACKLOG DATA-1, DATA-2, DATA-5)
+            //
+            // Still not atomic. A true upsert needs
+            // UNIQUE(session_id, participant_id), which does not exist yet —
+            // see docs/features/public-signup/MIGRATION-RUNBOOK.md.
+            if (records.length === 0) return records
+
+            const participantIds = records.map((r) => r.participantId)
+
             const { error: deleteError } = await supabase
                 .from("attendance")
                 .delete()
                 .eq("session_id", sessionId)
+                .in("participant_id", participantIds)
             if (deleteError) throw deleteError
 
-            if (records.length > 0) {
-                const { error: insertError } = await supabase
-                    .from("attendance")
-                    .insert(
-                        records.map((r) => ({
-                            session_id: sessionId,
-                            participant_id: r.participantId,
-                            status: r.status,
-                        })),
-                    )
-                if (insertError) throw insertError
-            }
+            const { error: insertError } = await supabase
+                .from("attendance")
+                .insert(
+                    records.map((r) => ({
+                        session_id: sessionId,
+                        participant_id: r.participantId,
+                        status: r.status,
+                    })),
+                )
+            if (insertError) throw insertError
+
             return records
+        },
+        onSuccess: (_, variables) => {
+            queryClient.invalidateQueries({
+                queryKey: ["sessions", variables.sessionId, "attendance"],
+            })
+            queryClient.invalidateQueries({ queryKey: ["attendance"] })
+        },
+    })
+}
+
+/**
+ * Mark ONE participant's attendance for a session, inserting the row if it does
+ * not exist yet. Touches no other participant.
+ *
+ * This is what the kiosk must use. It previously rebuilt the entire roster on
+ * every check-in and wrote "unmarked" for anyone not in its local checked-in
+ * set — which it seeded from `present` rows only. The result was that every
+ * kiosk tap silently reset every catechist-entered absent/excused mark for that
+ * session, and erased pending walk-ins outright. (BACKLOG DATA-1, DATA-5)
+ */
+export function useMarkAttendance() {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn: async ({
+            sessionId,
+            participantId,
+            status,
+        }: {
+            sessionId: string
+            participantId: string
+            status: Attendance["status"]
+        }) => {
+            const { data: existing, error: findError } = await supabase
+                .from("attendance")
+                .select("id")
+                .eq("session_id", sessionId)
+                .eq("participant_id", participantId)
+                .maybeSingle()
+            if (findError) throw findError
+
+            if (existing?.id) {
+                const { error } = await supabase
+                    .from("attendance")
+                    .update({ status })
+                    .eq("id", existing.id)
+                if (error) throw error
+            } else {
+                const { error } = await supabase.from("attendance").insert({
+                    session_id: sessionId,
+                    participant_id: participantId,
+                    status,
+                })
+                if (error) throw error
+            }
         },
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({
