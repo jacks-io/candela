@@ -298,7 +298,9 @@ export const attendance = pgTable("attendance", {
     participantId: uuid("participant_id")
         .notNull()
         .references(() => participants.id),
-    status: text().notNull().$type<"present" | "absent" | "excused" | "unmarked">(),
+    status: text()
+        .notNull()
+        .$type<"present" | "absent" | "excused" | "unmarked">(),
     notes: text(),
     createdAt: timestamp("created_at", { withTimezone: true })
         .notNull()

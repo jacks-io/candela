@@ -49,7 +49,8 @@ export function parseAddressComponents(
         if (type === "street_number") streetNumber = c.longText ?? ""
         else if (type === "route") route = c.longText ?? ""
         else if (type === "locality") city = c.longText ?? ""
-        else if (type === "administrative_area_level_1") state = c.shortText ?? ""
+        else if (type === "administrative_area_level_1")
+            state = c.shortText ?? ""
         else if (type === "postal_code") zip = c.longText ?? ""
     }
 

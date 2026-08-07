@@ -474,7 +474,8 @@ const TYPE_ALIASES: Record<string, Participant["type"]> = {
 function resolveType(raw: string): Participant["type"] | null {
     const normalized = raw.toLowerCase().trim().replace(/_/g, " ")
     // Direct match (with underscores)
-    if (VALID_TYPES.includes(raw as Participant["type"])) return raw as Participant["type"]
+    if (VALID_TYPES.includes(raw as Participant["type"]))
+        return raw as Participant["type"]
     // Alias lookup (spaces, labels, etc.)
     return TYPE_ALIASES[normalized] ?? null
 }

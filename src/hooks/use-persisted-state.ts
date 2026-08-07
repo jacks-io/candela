@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react"
+import { useCallback, useRef, useState } from "react"
 
 /**
  * Like useState, but persists to sessionStorage so state survives
@@ -27,7 +27,10 @@ export function usePersistedState<T>(
     const setPersistedState = useCallback(
         (value: T | ((prev: T) => T)) => {
             setState((prev) => {
-                const next = typeof value === "function" ? (value as (prev: T) => T)(prev) : value
+                const next =
+                    typeof value === "function"
+                        ? (value as (prev: T) => T)(prev)
+                        : value
                 try {
                     sessionStorage.setItem(storageKey, JSON.stringify(next))
                 } catch {

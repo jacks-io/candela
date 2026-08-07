@@ -1,6 +1,6 @@
 import { faker } from "@faker-js/faker"
 import { config } from "dotenv"
-import { eq, sql } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import {
     attendance,
@@ -74,12 +74,17 @@ async function seedData() {
     console.log(`Found ${existingStages.length} stages`)
 
     // 1b. Seed cohorts
-    const createdCohorts = await db.insert(cohorts).values([
-        { name: "2024-2025", isActive: false, parishId: PARISH_ID },
-        { name: "2025-2026", isActive: true, parishId: PARISH_ID },
-    ]).returning()
+    const createdCohorts = await db
+        .insert(cohorts)
+        .values([
+            { name: "2024-2025", isActive: false, parishId: PARISH_ID },
+            { name: "2025-2026", isActive: true, parishId: PARISH_ID },
+        ])
+        .returning()
     const activeCohort = createdCohorts.find((c) => c.isActive)!
-    console.log(`Created ${createdCohorts.length} cohorts (active: ${activeCohort.name})`)
+    console.log(
+        `Created ${createdCohorts.length} cohorts (active: ${activeCohort.name})`,
+    )
 
     // 2. Create 12 sponsors
     const sponsorData = Array.from({ length: 12 }, () => {

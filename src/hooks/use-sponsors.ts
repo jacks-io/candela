@@ -6,10 +6,7 @@ export function useSponsors(cohortId?: string) {
     return useQuery({
         queryKey: ["sponsors", { cohortId }],
         queryFn: async (): Promise<Sponsor[]> => {
-            let query = supabase
-                .from("sponsors")
-                .select("*")
-                .order("last_name")
+            let query = supabase.from("sponsors").select("*").order("last_name")
             if (cohortId) {
                 query = query.eq("cohort_id", cohortId)
             }
@@ -146,8 +143,6 @@ function mapSponsor(row: Record<string, unknown>): Sponsor {
         notes: (row.notes as string) ?? null,
         createdBy: (row.created_by as string) ?? null,
         createdAt: new Date(row.created_at as string),
-        updatedAt: row.updated_at
-            ? new Date(row.updated_at as string)
-            : null,
+        updatedAt: row.updated_at ? new Date(row.updated_at as string) : null,
     }
 }

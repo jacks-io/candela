@@ -70,9 +70,7 @@ function NewSponsor() {
                     >
                         Cancel
                     </Link>
-                    <form.Subscribe
-                        selector={(s) => s.isSubmitting}
-                    >
+                    <form.Subscribe selector={(s) => s.isSubmitting}>
                         {(isSubmitting) => (
                             <button
                                 type="submit"
@@ -99,10 +97,7 @@ function NewSponsor() {
                 {/* ── Contact Information ── */}
                 <div className="card-elevated p-5">
                     <h3 className="mb-3 flex items-center gap-2 text-base font-semibold leading-snug">
-                        <User
-                            size={16}
-                            className="text-muted-foreground"
-                        />
+                        <User size={16} className="text-muted-foreground" />
                         Contact Information
                     </h3>
                     <div className="space-y-3">
@@ -132,13 +127,9 @@ function NewSponsor() {
                                             onBlur={field.handleBlur}
                                             className={inputClass}
                                         />
-                                        {field.state.meta.errors
-                                            .length > 0 && (
+                                        {field.state.meta.errors.length > 0 && (
                                             <p className="mt-0.5 text-xs text-destructive">
-                                                {
-                                                    field.state.meta
-                                                        .errors[0]
-                                                }
+                                                {field.state.meta.errors[0]}
                                             </p>
                                         )}
                                     </div>
@@ -169,13 +160,9 @@ function NewSponsor() {
                                             onBlur={field.handleBlur}
                                             className={inputClass}
                                         />
-                                        {field.state.meta.errors
-                                            .length > 0 && (
+                                        {field.state.meta.errors.length > 0 && (
                                             <p className="mt-0.5 text-xs text-destructive">
-                                                {
-                                                    field.state.meta
-                                                        .errors[0]
-                                                }
+                                                {field.state.meta.errors[0]}
                                             </p>
                                         )}
                                     </div>
@@ -229,24 +216,17 @@ function NewSponsor() {
                 {/* ── Notes & Details ── */}
                 <div className="card-elevated p-5">
                     <h3 className="mb-3 flex items-center gap-2 text-base font-semibold leading-snug">
-                        <Heart
-                            size={16}
-                            className="text-muted-foreground"
-                        />
+                        <Heart size={16} className="text-muted-foreground" />
                         Notes & Details
                     </h3>
                     <div className="space-y-3">
                         <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 p-3">
-                            <div className="text-sm">
-                                Parish Member
-                            </div>
+                            <div className="text-sm">Parish Member</div>
                             <form.Field name="isParishMember">
                                 {(field) => (
                                     <Switch
                                         checked={field.state.value}
-                                        onCheckedChange={
-                                            field.handleChange
-                                        }
+                                        onCheckedChange={field.handleChange}
                                     />
                                 )}
                             </form.Field>
@@ -263,9 +243,7 @@ function NewSponsor() {
                                         placeholder="Background, availability, special skills..."
                                         value={field.state.value}
                                         onChange={(e) =>
-                                            field.handleChange(
-                                                e.target.value,
-                                            )
+                                            field.handleChange(e.target.value)
                                         }
                                         className={`${inputClass} resize-none`}
                                     />

@@ -233,7 +233,10 @@ function ParticipantsLayout() {
                 if (f.id === "stage") {
                     label = stages?.find((s) => s.id === v)?.displayName ?? v
                 } else if (f.id === "type") {
-                    label = PARTICIPANT_TYPE_SHORT_LABELS[v as keyof typeof PARTICIPANT_TYPE_SHORT_LABELS] ?? v
+                    label =
+                        PARTICIPANT_TYPE_SHORT_LABELS[
+                            v as keyof typeof PARTICIPANT_TYPE_SHORT_LABELS
+                        ] ?? v
                 } else {
                     label = v.charAt(0).toUpperCase() + v.slice(1)
                 }
@@ -493,33 +496,41 @@ function ParticipantsLayout() {
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start" className="w-56">
-                        <DropdownMenuLabel className="text-xs text-muted-foreground">OCIA</DropdownMenuLabel>
-                        {(stages ?? []).filter((s) => s.track === "ocia").map((s) => (
-                            <DropdownMenuCheckboxItem
-                                key={s.id}
-                                checked={stageFilterValues.includes(s.id)}
-                                onCheckedChange={() =>
-                                    toggleFilter("stage", s.id)
-                                }
-                                onSelect={(e) => e.preventDefault()}
-                            >
-                                {s.displayName}
-                            </DropdownMenuCheckboxItem>
-                        ))}
+                        <DropdownMenuLabel className="text-xs text-muted-foreground">
+                            OCIA
+                        </DropdownMenuLabel>
+                        {(stages ?? [])
+                            .filter((s) => s.track === "ocia")
+                            .map((s) => (
+                                <DropdownMenuCheckboxItem
+                                    key={s.id}
+                                    checked={stageFilterValues.includes(s.id)}
+                                    onCheckedChange={() =>
+                                        toggleFilter("stage", s.id)
+                                    }
+                                    onSelect={(e) => e.preventDefault()}
+                                >
+                                    {s.displayName}
+                                </DropdownMenuCheckboxItem>
+                            ))}
                         <DropdownMenuSeparator />
-                        <DropdownMenuLabel className="text-xs text-muted-foreground">Confirmation</DropdownMenuLabel>
-                        {(stages ?? []).filter((s) => s.track === "confirmation").map((s) => (
-                            <DropdownMenuCheckboxItem
-                                key={s.id}
-                                checked={stageFilterValues.includes(s.id)}
-                                onCheckedChange={() =>
-                                    toggleFilter("stage", s.id)
-                                }
-                                onSelect={(e) => e.preventDefault()}
-                            >
-                                {s.displayName}
-                            </DropdownMenuCheckboxItem>
-                        ))}
+                        <DropdownMenuLabel className="text-xs text-muted-foreground">
+                            Confirmation
+                        </DropdownMenuLabel>
+                        {(stages ?? [])
+                            .filter((s) => s.track === "confirmation")
+                            .map((s) => (
+                                <DropdownMenuCheckboxItem
+                                    key={s.id}
+                                    checked={stageFilterValues.includes(s.id)}
+                                    onCheckedChange={() =>
+                                        toggleFilter("stage", s.id)
+                                    }
+                                    onSelect={(e) => e.preventDefault()}
+                                >
+                                    {s.displayName}
+                                </DropdownMenuCheckboxItem>
+                            ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
                 <DropdownMenu>
@@ -587,28 +598,42 @@ function ParticipantsLayout() {
                         ))}
                     </DropdownMenuContent>
                 </DropdownMenu>
-                {viewMode === "cards" && (() => {
-                    const isDesc = sorting.find((s) => s.id === "name")?.desc ?? false
-                    return (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const current = sorting.find((s) => s.id === "name")
-                                setSorting([{ id: "name", desc: current ? !current.desc : false }])
-                            }}
-                            className="sort-btn inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                            <ArrowUpDown
-                                size={14}
-                                className="sort-icon shrink-0"
-                                data-desc={isDesc}
-                            />
-                            <span className="sort-label" key={isDesc ? "desc" : "asc"}>
-                                {isDesc ? "Z\u2013A" : "A\u2013Z"}
-                            </span>
-                        </button>
-                    )
-                })()}
+                {viewMode === "cards" &&
+                    (() => {
+                        const isDesc =
+                            sorting.find((s) => s.id === "name")?.desc ?? false
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const current = sorting.find(
+                                        (s) => s.id === "name",
+                                    )
+                                    setSorting([
+                                        {
+                                            id: "name",
+                                            desc: current
+                                                ? !current.desc
+                                                : false,
+                                        },
+                                    ])
+                                }}
+                                className="sort-btn inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                <ArrowUpDown
+                                    size={14}
+                                    className="sort-icon shrink-0"
+                                    data-desc={isDesc}
+                                />
+                                <span
+                                    className="sort-label"
+                                    key={isDesc ? "desc" : "asc"}
+                                >
+                                    {isDesc ? "Z\u2013A" : "A\u2013Z"}
+                                </span>
+                            </button>
+                        )
+                    })()}
                 <div className="flex rounded-lg border border-input bg-background p-0.5">
                     <button
                         type="button"

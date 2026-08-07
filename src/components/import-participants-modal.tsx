@@ -16,9 +16,9 @@ import { useAuth } from "@/lib/auth"
 import {
     detectDuplicates,
     downloadImportTemplate,
-    parseImportFile,
     type ParsedRow,
     type ParseResult,
+    parseImportFile,
 } from "@/lib/csv-import"
 import type { Stage } from "@/lib/types"
 
@@ -28,9 +28,7 @@ const ACCEPTED_EXTENSIONS = [".csv", ".xlsx", ".xls"]
 const ACCEPT_ATTR = ".csv,.xlsx,.xls"
 
 function hasValidExtension(name: string): boolean {
-    return ACCEPTED_EXTENSIONS.some((ext) =>
-        name.toLowerCase().endsWith(ext),
-    )
+    return ACCEPTED_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext))
 }
 
 export function ImportParticipantsModal({
@@ -170,7 +168,10 @@ export function ImportParticipantsModal({
         for (let i = 0; i < importableRows.length; i++) {
             const row = importableRows[i]
             try {
-                await createParticipant.mutateAsync({ ...row.data, createdBy: user!.id })
+                await createParticipant.mutateAsync({
+                    ...row.data,
+                    createdBy: user!.id,
+                })
             } catch (err) {
                 errors.push(
                     `Row ${row.rowNumber}: ${err instanceof Error ? err.message : "Unknown error"}`,
@@ -252,7 +253,10 @@ export function ImportParticipantsModal({
                             total={importTotal}
                             done={importDone}
                             errors={importErrors}
-                            skipped={(parseResult?.totalInvalid ?? 0) + excludedRows.size}
+                            skipped={
+                                (parseResult?.totalInvalid ?? 0) +
+                                excludedRows.size
+                            }
                         />
                     )}
                 </div>
@@ -375,9 +379,7 @@ function UploadStep({
                     />
                 )}
                 <p className="text-sm font-medium">
-                    {parsing
-                        ? "Reading file..."
-                        : "Drag & drop a file here"}
+                    {parsing ? "Reading file..." : "Drag & drop a file here"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                     .xlsx, .xls, or .csv
@@ -507,8 +509,7 @@ function ReviewRow({
     onToggle: () => void
 }) {
     const stageName =
-        stages.find((s) => s.id === row.data.currentStageId)?.displayName ??
-        "—"
+        stages.find((s) => s.id === row.data.currentStageId)?.displayName ?? "—"
 
     const isDuplicate = row.duplicateOf !== null
     const canToggle = row.valid || isDuplicate
@@ -522,9 +523,7 @@ function ReviewRow({
 
     return (
         <>
-            <tr
-                className={`border-b border-border last:border-0 ${rowBg}`}
-            >
+            <tr className={`border-b border-border last:border-0 ${rowBg}`}>
                 <td className="px-2 py-2 text-center">
                     <input
                         type="checkbox"
@@ -534,7 +533,9 @@ function ReviewRow({
                         className="h-3.5 w-3.5 rounded border-border accent-primary disabled:opacity-30"
                     />
                 </td>
-                <td className="px-3 py-2 text-muted-foreground">{row.rowNumber}</td>
+                <td className="px-3 py-2 text-muted-foreground">
+                    {row.rowNumber}
+                </td>
                 <td className="px-3 py-2">{row.data.lastName || "—"}</td>
                 <td className="px-3 py-2">{row.data.firstName || "—"}</td>
                 <td className="px-3 py-2 capitalize">{row.data.type}</td>
@@ -562,7 +563,8 @@ function ReviewRow({
                     <td />
                     <td colSpan={6} className="px-3 py-2">
                         <span className="text-xs text-amber-600 dark:text-amber-400">
-                            Possible duplicate of {row.duplicateOf!.name} ({row.duplicateOf!.reason})
+                            Possible duplicate of {row.duplicateOf!.name} (
+                            {row.duplicateOf!.reason})
                         </span>
                     </td>
                 </tr>

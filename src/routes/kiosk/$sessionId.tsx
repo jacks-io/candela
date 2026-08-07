@@ -1,6 +1,16 @@
 import { rankItem } from "@tanstack/match-sorter-utils"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Check, Grid2x2, KeyRound, List, Loader2, LogOut, Search, UserPlus, X } from "lucide-react"
+import {
+    Check,
+    Grid2x2,
+    KeyRound,
+    List,
+    Loader2,
+    LogOut,
+    Search,
+    UserPlus,
+    X,
+} from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParish } from "@/hooks/use-parish"
@@ -153,7 +163,8 @@ function KioskCheckIn() {
 
     // Auto-reset from success screens
     useEffect(() => {
-        if (screen.type !== "success" && screen.type !== "walk-in-success") return
+        if (screen.type !== "success" && screen.type !== "walk-in-success")
+            return
         const timer = setTimeout(() => {
             setScreen({ type: "list" })
             setSearch("")
@@ -250,7 +261,8 @@ function KioskCheckIn() {
         return (
             <WalkInScreen
                 onRegister={async (firstName, lastName, email, type) => {
-                    if (!session?.parishId || !inquiryStage || !activeCohort) return
+                    if (!session?.parishId || !inquiryStage || !activeCohort)
+                        return
                     const newParticipant = await registerWalkIn.mutateAsync({
                         firstName,
                         lastName,
@@ -323,7 +335,9 @@ function KioskCheckIn() {
                     firstName: screen.participant.firstName,
                     lastName: screen.participant.lastName,
                     email: screen.participant.email ?? "",
-                    type: (screen.participant.type as ParticipantType) ?? "catechumen",
+                    type:
+                        (screen.participant.type as ParticipantType) ??
+                        "catechumen",
                 }}
                 onRegister={async () => {
                     handleCheckIn(screen.participant)
@@ -345,7 +359,12 @@ function KioskCheckIn() {
     return (
         <div
             className="flex flex-col overflow-hidden bg-background select-none transition-[height] duration-200"
-            style={{ height: keyboardHeight > 0 ? `calc(100dvh - ${keyboardHeight}px)` : "100dvh" }}
+            style={{
+                height:
+                    keyboardHeight > 0
+                        ? `calc(100dvh - ${keyboardHeight}px)`
+                        : "100dvh",
+            }}
         >
             {/* Session Masthead */}
             <div className="flex shrink-0 items-center justify-between border-b border-border/30 px-5 pb-4 pt-5 md:px-8">
@@ -382,11 +401,14 @@ function KioskCheckIn() {
                         >
                             {session?.topic ?? "Check-In"}
                         </p>
-                        <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground md:text-base"
+                        <p
+                            className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground md:text-base"
                             style={{ fontFamily: "var(--font-heading)" }}
                         >
                             {session
-                                ? parseLocalDate(session.date).toLocaleDateString(undefined, {
+                                ? parseLocalDate(
+                                      session.date,
+                                  ).toLocaleDateString(undefined, {
                                       weekday: "long",
                                       month: "long",
                                       day: "numeric",
@@ -422,7 +444,10 @@ function KioskCheckIn() {
                         </span>
                     </div>
                     <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold text-white transition-all duration-300 group-hover:scale-110 group-hover:shadow-[0_0_24px_rgba(184,150,12,0.3)]">
-                        <UserPlus size={22} className="transition-transform duration-300 group-hover:scale-110" />
+                        <UserPlus
+                            size={22}
+                            className="transition-transform duration-300 group-hover:scale-110"
+                        />
                     </div>
                 </button>
             </div>
@@ -482,7 +507,9 @@ function KioskCheckIn() {
             {/* Main Content Area */}
             <div className="relative flex min-h-0 flex-1 overflow-hidden">
                 {/* Top fade overlay — only on scroll, only over cards */}
-                <div className={`pointer-events-none absolute left-0 right-10 top-0 z-10 h-16 bg-gradient-to-b from-background via-background/60 to-transparent transition-opacity duration-300 md:right-12 ${isScrolled ? "opacity-100" : "opacity-0"}`} />
+                <div
+                    className={`pointer-events-none absolute left-0 right-10 top-0 z-10 h-16 bg-gradient-to-b from-background via-background/60 to-transparent transition-opacity duration-300 md:right-12 ${isScrolled ? "opacity-100" : "opacity-0"}`}
+                />
 
                 {/* Participants */}
                 <div
@@ -490,7 +517,8 @@ function KioskCheckIn() {
                     className="flex-1 overflow-y-auto scroll-smooth px-4 pt-4 pb-3 md:px-6"
                 >
                     {(() => {
-                        const noResults = filtered.length === 0 && search.length > 0
+                        const noResults =
+                            filtered.length === 0 && search.length > 0
 
                         if (noResults) {
                             return (
@@ -503,11 +531,14 @@ function KioskCheckIn() {
                                         Can't find your name?
                                     </p>
                                     <p className="mt-1 text-sm text-muted-foreground/70">
-                                        No results for "{search}". You can register as a walk-in below.
+                                        No results for "{search}". You can
+                                        register as a walk-in below.
                                     </p>
                                     <button
                                         type="button"
-                                        onClick={() => setScreen({ type: "walk-in" })}
+                                        onClick={() =>
+                                            setScreen({ type: "walk-in" })
+                                        }
                                         className="mt-5 inline-flex items-center gap-2 rounded-2xl border-2 border-dashed border-gold/40 bg-gold/[0.06] px-8 py-4 text-lg font-semibold text-gold transition-all hover:border-gold/70 hover:bg-gold/[0.1] hover:shadow-md active:scale-[0.97]"
                                     >
                                         <UserPlus size={22} />
@@ -520,68 +551,88 @@ function KioskCheckIn() {
                         if (viewMode === "list") {
                             return (
                                 <div className="space-y-6">
-                                    {[...grouped.entries()].map(([letter, participants]) => (
-                                        <div key={letter} id={`kiosk-letter-${letter}`} className="scroll-mt-20">
-                                            <div className="mb-3 flex items-center gap-3">
-                                                <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground font-heading">
-                                                    {letter}
-                                                </span>
-                                                <div className="h-px flex-1 bg-border" />
-                                            </div>
-                                            <div className="space-y-2.5">
-                                                {participants.map((p) => {
-                                                    const isChecked = checkedIn.has(p.id)
-                                                    return (
-                                                        <button
-                                                            key={p.id}
-                                                            type="button"
-                                                            disabled={isChecked}
-                                                            onClick={() =>
-                                                                setScreen({
-                                                                    type: "confirm",
-                                                                    participant: p,
-                                                                })
-                                                            }
-                                                            className={`group flex w-full items-center gap-4 rounded-xl border-2 px-4 py-3 transition-all active:scale-[0.99] ${
-                                                                isChecked
-                                                                    ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30"
-                                                                    : "border-border/80 bg-card shadow-sm hover:border-gold/40 hover:bg-gold/[0.04] hover:shadow-md hover:shadow-gold/10"
-                                                            }`}
-                                                        >
-                                                            <div
-                                                                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold font-heading ring-2 transition-all ${
+                                    {[...grouped.entries()].map(
+                                        ([letter, participants]) => (
+                                            <div
+                                                key={letter}
+                                                id={`kiosk-letter-${letter}`}
+                                                className="scroll-mt-20"
+                                            >
+                                                <div className="mb-3 flex items-center gap-3">
+                                                    <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground font-heading">
+                                                        {letter}
+                                                    </span>
+                                                    <div className="h-px flex-1 bg-border" />
+                                                </div>
+                                                <div className="space-y-2.5">
+                                                    {participants.map((p) => {
+                                                        const isChecked =
+                                                            checkedIn.has(p.id)
+                                                        return (
+                                                            <button
+                                                                key={p.id}
+                                                                type="button"
+                                                                disabled={
                                                                     isChecked
-                                                                        ? "bg-gradient-to-br from-emerald-400 to-emerald-600 text-white ring-emerald-300 dark:ring-emerald-700"
-                                                                        : "bg-gradient-to-br from-zinc-200 to-zinc-300 text-zinc-600 ring-zinc-300/50 group-hover:from-gold/25 group-hover:to-gold/15 group-hover:text-gold group-hover:ring-gold/30 dark:from-zinc-700 dark:to-zinc-800 dark:text-zinc-300 dark:ring-zinc-600/50"
+                                                                }
+                                                                onClick={() =>
+                                                                    setScreen({
+                                                                        type: "confirm",
+                                                                        participant:
+                                                                            p,
+                                                                    })
+                                                                }
+                                                                className={`group flex w-full items-center gap-4 rounded-xl border-2 px-4 py-3 transition-all active:scale-[0.99] ${
+                                                                    isChecked
+                                                                        ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30"
+                                                                        : "border-border/80 bg-card shadow-sm hover:border-gold/40 hover:bg-gold/[0.04] hover:shadow-md hover:shadow-gold/10"
                                                                 }`}
                                                             >
-                                                                {isChecked ? (
-                                                                    <Check size={20} />
-                                                                ) : (
-                                                                    `${p.firstName[0]}${p.lastName[0]}`
-                                                                )}
-                                                            </div>
-                                                            <span className={`text-lg font-semibold ${isChecked ? "text-emerald-700 dark:text-emerald-300" : "text-foreground"}`}>
-                                                                {sortBy === "last"
-                                                                    ? `${p.lastName}, ${p.firstName}`
-                                                                    : `${p.firstName} ${p.lastName}`}
-                                                            </span>
-                                                            {isChecked && (
-                                                                <span className="ml-auto text-sm text-emerald-600 dark:text-emerald-400">
-                                                                    Checked in
+                                                                <div
+                                                                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-base font-bold font-heading ring-2 transition-all ${
+                                                                        isChecked
+                                                                            ? "bg-gradient-to-br from-emerald-400 to-emerald-600 text-white ring-emerald-300 dark:ring-emerald-700"
+                                                                            : "bg-gradient-to-br from-zinc-200 to-zinc-300 text-zinc-600 ring-zinc-300/50 group-hover:from-gold/25 group-hover:to-gold/15 group-hover:text-gold group-hover:ring-gold/30 dark:from-zinc-700 dark:to-zinc-800 dark:text-zinc-300 dark:ring-zinc-600/50"
+                                                                    }`}
+                                                                >
+                                                                    {isChecked ? (
+                                                                        <Check
+                                                                            size={
+                                                                                20
+                                                                            }
+                                                                        />
+                                                                    ) : (
+                                                                        `${p.firstName[0]}${p.lastName[0]}`
+                                                                    )}
+                                                                </div>
+                                                                <span
+                                                                    className={`text-lg font-semibold ${isChecked ? "text-emerald-700 dark:text-emerald-300" : "text-foreground"}`}
+                                                                >
+                                                                    {sortBy ===
+                                                                    "last"
+                                                                        ? `${p.lastName}, ${p.firstName}`
+                                                                        : `${p.firstName} ${p.lastName}`}
                                                                 </span>
-                                                            )}
-                                                        </button>
-                                                    )
-                                                })}
+                                                                {isChecked && (
+                                                                    <span className="ml-auto text-sm text-emerald-600 dark:text-emerald-400">
+                                                                        Checked
+                                                                        in
+                                                                    </span>
+                                                                )}
+                                                            </button>
+                                                        )
+                                                    })}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        ),
+                                    )}
 
                                     {/* Walk-in CTA at end of list */}
                                     <button
                                         type="button"
-                                        onClick={() => setScreen({ type: "walk-in" })}
+                                        onClick={() =>
+                                            setScreen({ type: "walk-in" })
+                                        }
                                         className="flex w-full items-center gap-4 rounded-xl border-2 border-dashed border-gold/30 bg-gold/[0.04] px-4 py-3 transition-all hover:border-gold/60 hover:bg-gold/[0.08] hover:shadow-md active:scale-[0.99]"
                                     >
                                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gold/15 text-gold">
@@ -598,7 +649,10 @@ function KioskCheckIn() {
                         // Grid view
                         const firstInGroup = new Set<string>()
                         const letterForId = new Map<string, string>()
-                        for (const [letter, participants] of grouped.entries()) {
+                        for (const [
+                            letter,
+                            participants,
+                        ] of grouped.entries()) {
                             if (participants.length > 0) {
                                 firstInGroup.add(participants[0].id)
                                 letterForId.set(participants[0].id, letter)
@@ -614,7 +668,11 @@ function KioskCheckIn() {
                                     return (
                                         <button
                                             key={p.id}
-                                            id={isFirst ? `kiosk-letter-${letter}` : undefined}
+                                            id={
+                                                isFirst
+                                                    ? `kiosk-letter-${letter}`
+                                                    : undefined
+                                            }
                                             type="button"
                                             disabled={isChecked}
                                             onClick={() =>
@@ -660,8 +718,12 @@ function KioskCheckIn() {
                                                         ? `${p.lastName}, ${p.firstName}`
                                                         : `${p.firstName} ${p.lastName}`}
                                                 </div>
-                                                <div className={`mt-0.5 text-xs ${isChecked ? "text-emerald-600 dark:text-emerald-400" : "text-transparent"}`}>
-                                                    {isChecked ? "Checked in" : "\u00A0"}
+                                                <div
+                                                    className={`mt-0.5 text-xs ${isChecked ? "text-emerald-600 dark:text-emerald-400" : "text-transparent"}`}
+                                                >
+                                                    {isChecked
+                                                        ? "Checked in"
+                                                        : "\u00A0"}
                                                 </div>
                                             </div>
                                         </button>
@@ -671,7 +733,9 @@ function KioskCheckIn() {
                                 {/* Walk-In card — always last */}
                                 <button
                                     type="button"
-                                    onClick={() => setScreen({ type: "walk-in" })}
+                                    onClick={() =>
+                                        setScreen({ type: "walk-in" })
+                                    }
                                     className="relative flex h-44 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-gold/40 bg-gold/[0.06] p-5 text-center transition-all active:scale-[0.97] hover:border-gold/70 hover:bg-gold/[0.1] hover:shadow-md"
                                 >
                                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gold/15 text-gold">
@@ -716,12 +780,18 @@ function KioskCheckIn() {
                     {/* Letters — flex-1 with evenly distributed spacing */}
                     <div className="flex min-h-0 flex-1 flex-col items-center justify-evenly">
                         {(() => {
-                            const items: Array<{ type: "letter"; letter: string } | { type: "dot"; key: string }> = []
+                            const items: Array<
+                                | { type: "letter"; letter: string }
+                                | { type: "dot"; key: string }
+                            > = []
                             let gapOpen = false
                             for (const letter of ALPHABET) {
                                 if (grouped.has(letter)) {
                                     if (gapOpen) {
-                                        items.push({ type: "dot", key: `dot-${letter}` })
+                                        items.push({
+                                            type: "dot",
+                                            key: `dot-${letter}`,
+                                        })
                                         gapOpen = false
                                     }
                                     items.push({ type: "letter", letter })
@@ -735,7 +805,9 @@ function KioskCheckIn() {
                                         key={item.letter}
                                         type="button"
                                         data-letter={item.letter}
-                                        onClick={() => scrollToLetter(item.letter)}
+                                        onClick={() =>
+                                            scrollToLetter(item.letter)
+                                        }
                                         className="flex w-full items-center justify-center text-xs font-bold text-muted-foreground transition-colors hover:text-foreground active:scale-110 active:text-gold md:text-sm"
                                     >
                                         {item.letter}
@@ -857,7 +929,11 @@ function SuccessScreen({
 
                     {/* Check circle */}
                     <div className="kiosk-check-in relative flex h-28 w-28 items-center justify-center rounded-full bg-emerald-500 shadow-lg shadow-emerald-500/30">
-                        <Check size={56} className="text-white" strokeWidth={3} />
+                        <Check
+                            size={56}
+                            className="text-white"
+                            strokeWidth={3}
+                        />
                     </div>
                 </div>
 
@@ -898,10 +974,18 @@ function SuccessScreen({
 // ============================================================================
 type ParticipantType = "catechumen" | "candidate" | "confirmation_candidate"
 
-const TYPE_PILLS: Array<{ value: ParticipantType; label: string; hint: string }> = [
+const TYPE_PILLS: Array<{
+    value: ParticipantType
+    label: string
+    hint: string
+}> = [
     { value: "catechumen", label: "Catechumen", hint: "Not yet\nbaptized" },
     { value: "candidate", label: "Candidate", hint: "Baptized\nnon-Catholic" },
-    { value: "confirmation_candidate", label: "Confirmation", hint: "Baptized\nCatholic" },
+    {
+        value: "confirmation_candidate",
+        label: "Confirmation",
+        hint: "Baptized\nCatholic",
+    },
 ]
 
 function WalkInScreen({
@@ -913,10 +997,20 @@ function WalkInScreen({
     subtitle = "Tell us a little about yourself",
     submitLabel = "Register",
 }: {
-    onRegister: (firstName: string, lastName: string, email: string, type: ParticipantType) => Promise<void>
+    onRegister: (
+        firstName: string,
+        lastName: string,
+        email: string,
+        type: ParticipantType,
+    ) => Promise<void>
     isSubmitting: boolean
     onCancel: () => void
-    initialValues?: { firstName?: string; lastName?: string; email?: string; type?: ParticipantType }
+    initialValues?: {
+        firstName?: string
+        lastName?: string
+        email?: string
+        type?: ParticipantType
+    }
     title?: string
     subtitle?: string
     submitLabel?: string
@@ -924,9 +1018,11 @@ function WalkInScreen({
     const [firstName, setFirstName] = useState(initialValues?.firstName ?? "")
     const [lastName, setLastName] = useState(initialValues?.lastName ?? "")
     const [email, setEmail] = useState(initialValues?.email ?? "")
-    const [type, setType] = useState<ParticipantType>(initialValues?.type ?? "catechumen")
+    const [type, setType] = useState<ParticipantType>(
+        initialValues?.type ?? "catechumen",
+    )
     const [error, setError] = useState("")
-    const { keyboardHeight, isKeyboardOpen } = useVirtualKeyboard()
+    const { keyboardHeight } = useVirtualKeyboard()
 
     const handleSubmit = async () => {
         if (!firstName.trim() || !lastName.trim()) {
@@ -935,7 +1031,12 @@ function WalkInScreen({
         }
         setError("")
         try {
-            await onRegister(firstName.trim(), lastName.trim(), email.trim(), type)
+            await onRegister(
+                firstName.trim(),
+                lastName.trim(),
+                email.trim(),
+                type,
+            )
         } catch {
             setError("Something went wrong. Please try again.")
         }
@@ -959,108 +1060,118 @@ function WalkInScreen({
         <div className="h-dvh overflow-hidden bg-gradient-to-b from-gold/5 via-gold/[0.02] to-background select-none">
             <div
                 className="flex h-full flex-col items-center overflow-y-auto p-6 transition-transform duration-300 ease-out"
-                style={{ transform: translateY > 0 ? `translateY(-${translateY}px)` : "translateY(0)" }}
+                style={{
+                    transform:
+                        translateY > 0
+                            ? `translateY(-${translateY}px)`
+                            : "translateY(0)",
+                }}
             >
-            <div ref={cardRef} className="kiosk-fade-in my-auto w-full max-w-md rounded-3xl border-2 border-gold/30 bg-card p-8 shadow-xl">
-                {/* Header */}
-                <div className="mb-8 text-center">
-                    <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gold/15 text-gold">
-                        <UserPlus size={36} />
-                    </div>
-                    <h1
-                        className="text-3xl font-bold leading-tight text-gold"
-                        style={{ fontFamily: "var(--font-heading)" }}
-                    >
-                        {title}
-                    </h1>
-                    <p className="mt-1 text-base text-muted-foreground">
-                        {subtitle}
-                    </p>
-                </div>
-
-                {/* Form */}
-                <div className="space-y-5">
-                    <input
-                        type="text"
-                        placeholder="First Name *"
-                        value={firstName}
-                        onChange={(e) => setFirstName(e.target.value)}
-                        className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
-                    />
-                    <input
-                        type="text"
-                        placeholder="Last Name *"
-                        value={lastName}
-                        onChange={(e) => setLastName(e.target.value)}
-                        className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
-                    />
-                    <input
-                        type="email"
-                        placeholder="Email (optional)"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
-                    />
-
-                    {/* Registration type pills */}
-                    <div>
-                        <p className="mb-2 text-base font-medium text-muted-foreground">
-                            I am a...
+                <div
+                    ref={cardRef}
+                    className="kiosk-fade-in my-auto w-full max-w-md rounded-3xl border-2 border-gold/30 bg-card p-8 shadow-xl"
+                >
+                    {/* Header */}
+                    <div className="mb-8 text-center">
+                        <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gold/15 text-gold">
+                            <UserPlus size={36} />
+                        </div>
+                        <h1
+                            className="text-3xl font-bold leading-tight text-gold"
+                            style={{ fontFamily: "var(--font-heading)" }}
+                        >
+                            {title}
+                        </h1>
+                        <p className="mt-1 text-base text-muted-foreground">
+                            {subtitle}
                         </p>
-                        <div className="grid grid-cols-3 gap-2">
-                            {TYPE_PILLS.map((pill) => {
-                                const selected = type === pill.value
-                                return (
-                                    <button
-                                        key={pill.value}
-                                        type="button"
-                                        onClick={() => setType(pill.value)}
-                                        className={`flex flex-col justify-start rounded-2xl border-2 px-3 py-3 text-center transition-all active:scale-[0.97] ${
-                                            selected
-                                                ? "border-gold bg-gold/10 text-gold shadow-md shadow-gold/15"
-                                                : "border-border bg-background text-muted-foreground hover:border-gold/30 hover:shadow-md"
-                                        }`}
-                                    >
-                                        <span className="text-base font-semibold leading-tight">
-                                            {pill.label}
-                                        </span>
-                                        <span className="mt-0.5 whitespace-pre-line text-[11px] leading-tight opacity-60">
-                                            {pill.hint}
-                                        </span>
-                                    </button>
-                                )
-                            })}
+                    </div>
+
+                    {/* Form */}
+                    <div className="space-y-5">
+                        <input
+                            type="text"
+                            placeholder="First Name *"
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
+                        />
+                        <input
+                            type="text"
+                            placeholder="Last Name *"
+                            value={lastName}
+                            onChange={(e) => setLastName(e.target.value)}
+                            className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
+                        />
+                        <input
+                            type="email"
+                            placeholder="Email (optional)"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
+                        />
+
+                        {/* Registration type pills */}
+                        <div>
+                            <p className="mb-2 text-base font-medium text-muted-foreground">
+                                I am a...
+                            </p>
+                            <div className="grid grid-cols-3 gap-2">
+                                {TYPE_PILLS.map((pill) => {
+                                    const selected = type === pill.value
+                                    return (
+                                        <button
+                                            key={pill.value}
+                                            type="button"
+                                            onClick={() => setType(pill.value)}
+                                            className={`flex flex-col justify-start rounded-2xl border-2 px-3 py-3 text-center transition-all active:scale-[0.97] ${
+                                                selected
+                                                    ? "border-gold bg-gold/10 text-gold shadow-md shadow-gold/15"
+                                                    : "border-border bg-background text-muted-foreground hover:border-gold/30 hover:shadow-md"
+                                            }`}
+                                        >
+                                            <span className="text-base font-semibold leading-tight">
+                                                {pill.label}
+                                            </span>
+                                            <span className="mt-0.5 whitespace-pre-line text-[11px] leading-tight opacity-60">
+                                                {pill.hint}
+                                            </span>
+                                        </button>
+                                    )
+                                })}
+                            </div>
                         </div>
                     </div>
-                </div>
 
-                {error && (
-                    <p className="mt-4 text-center text-sm text-destructive">{error}</p>
-                )}
+                    {error && (
+                        <p className="mt-4 text-center text-sm text-destructive">
+                            {error}
+                        </p>
+                    )}
 
-                {/* Actions */}
-                <div className="mt-8 flex gap-3">
-                    <button
-                        type="button"
-                        onClick={onCancel}
-                        className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
-                    >
-                        Back
-                    </button>
-                    <button
-                        type="button"
-                        onClick={handleSubmit}
-                        disabled={isSubmitting}
-                        className="flex-1 rounded-2xl bg-gold px-4 py-4 text-lg font-semibold text-white shadow-lg shadow-gold/20 hover:bg-gold-hover active:scale-[0.97] transition-all disabled:opacity-60"
-                    >
-                        {isSubmitting ? (
-                            <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                        ) : (
-                            submitLabel
-                        )}
-                    </button>
+                    {/* Actions */}
+                    <div className="mt-8 flex gap-3">
+                        <button
+                            type="button"
+                            onClick={onCancel}
+                            className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
+                        >
+                            Back
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleSubmit}
+                            disabled={isSubmitting}
+                            className="flex-1 rounded-2xl bg-gold px-4 py-4 text-lg font-semibold text-white shadow-lg shadow-gold/20 hover:bg-gold-hover active:scale-[0.97] transition-all disabled:opacity-60"
+                        >
+                            {isSubmitting ? (
+                                <Loader2 className="mx-auto h-6 w-6 animate-spin" />
+                            ) : (
+                                submitLabel
+                            )}
+                        </button>
+                    </div>
                 </div>
-            </div>
             </div>
         </div>
     )

@@ -1,5 +1,4 @@
 import { Link, useMatches } from "@tanstack/react-router"
-import { useCallback, useEffect, useState } from "react"
 import {
     CalendarDays,
     ChevronsLeft,
@@ -16,11 +15,7 @@ import {
     Sun,
     Users,
 } from "lucide-react"
-import { useCohorts } from "@/hooks/use-cohorts"
-import { usePendingCount } from "@/hooks/use-walk-in"
-import { useAuth } from "@/lib/auth"
-import { useSidebar } from "@/lib/sidebar"
-import { useTheme } from "@/lib/theme"
+import { useCallback, useEffect, useState } from "react"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -29,6 +24,11 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useCohorts } from "@/hooks/use-cohorts"
+import { usePendingCount } from "@/hooks/use-walk-in"
+import { useAuth } from "@/lib/auth"
+import { useSidebar } from "@/lib/sidebar"
+import { useTheme } from "@/lib/theme"
 
 const navItems = [
     { to: "/", label: "Home", icon: Home },
@@ -74,11 +74,13 @@ export default function Header() {
     }, [])
 
     const cycleTheme = () => {
-        const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light"
+        const next =
+            theme === "light" ? "dark" : theme === "dark" ? "system" : "light"
         setTheme(next)
     }
 
-    const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor
+    const ThemeIcon =
+        theme === "light" ? Sun : theme === "dark" ? Moon : Monitor
 
     if (isKiosk || !user) return null
 
@@ -100,23 +102,27 @@ export default function Header() {
                 style={{ width: collapsed ? 60 : 200 }}
             >
                 {/* User avatar / dropdown — top */}
-                <div className={`mb-3 pb-3 border-b border-border/30 ${collapsed ? "flex justify-center" : "px-2.5"}`}>
+                <div
+                    className={`mb-3 pb-3 border-b border-border/30 ${collapsed ? "flex justify-center" : "px-2.5"}`}
+                >
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             {collapsed ? (
                                 <button
                                     className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold transition-transform hover:scale-105"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     {initials}
                                 </button>
                             ) : (
-                                <button
-                                    className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-accent/60"
-                                >
+                                <button className="flex h-10 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-accent/60">
                                     <span
                                         className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-bold"
-                                        style={{ fontFamily: "var(--font-heading)" }}
+                                        style={{
+                                            fontFamily: "var(--font-heading)",
+                                        }}
                                     >
                                         {initials}
                                     </span>
@@ -136,7 +142,9 @@ export default function Header() {
                             <DropdownMenuLabel className="font-normal">
                                 <p
                                     className="text-sm font-semibold"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     {user.fullName}
                                 </p>
@@ -160,10 +168,14 @@ export default function Header() {
                 </div>
 
                 {/* Nav items */}
-                <div className={`flex flex-1 flex-col gap-1 ${collapsed ? "items-center" : "px-2.5"}`}>
+                <div
+                    className={`flex flex-1 flex-col gap-1 ${collapsed ? "items-center" : "px-2.5"}`}
+                >
                     {navItems.map((item) => {
                         const active = isActive(item.to)
-                        const showBadge = item.to === "/participants" && (pendingCount ?? 0) > 0
+                        const showBadge =
+                            item.to === "/participants" &&
+                            (pendingCount ?? 0) > 0
                         return (
                             <div
                                 key={item.to}
@@ -173,13 +185,15 @@ export default function Header() {
                             >
                                 <Link
                                     to={item.to}
-                                    className={`flex items-center rounded-xl transition-all duration-200 ${collapsed
+                                    className={`flex items-center rounded-xl transition-all duration-200 ${
+                                        collapsed
                                             ? "h-10 w-10 justify-center"
                                             : "h-10 gap-3 px-3"
-                                        } ${active
+                                    } ${
+                                        active
                                             ? "bg-accent text-foreground shadow-sm"
                                             : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-                                        }`}
+                                    }`}
                                     activeOptions={{ exact: item.to === "/" }}
                                 >
                                     <span className="relative shrink-0">
@@ -205,7 +219,9 @@ export default function Header() {
                 </div>
 
                 {/* Bottom: theme + collapse toggle */}
-                <div className={`flex flex-col gap-2 pt-2 ${collapsed ? "items-center" : "px-2.5"}`}>
+                <div
+                    className={`flex flex-col gap-2 pt-2 ${collapsed ? "items-center" : "px-2.5"}`}
+                >
                     {/* Theme toggle */}
                     <div
                         className="relative"
@@ -214,20 +230,24 @@ export default function Header() {
                     >
                         <button
                             onClick={cycleTheme}
-                            className={`flex items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground ${collapsed
+                            className={`flex items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground ${
+                                collapsed
                                     ? "h-10 w-10 justify-center"
                                     : "h-10 w-full gap-3 px-3"
-                                }`}
+                            }`}
                         >
                             <ThemeIcon size={18} className="shrink-0" />
                             {!collapsed && (
                                 <span className="truncate text-sm font-medium">
-                                    {theme.charAt(0).toUpperCase() + theme.slice(1)}
+                                    {theme.charAt(0).toUpperCase() +
+                                        theme.slice(1)}
                                 </span>
                             )}
                         </button>
                         {collapsed && hoveredNav === "__theme" && (
-                            <NavTooltip label={`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)}`} />
+                            <NavTooltip
+                                label={`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)}`}
+                            />
                         )}
                     </div>
 
@@ -239,10 +259,11 @@ export default function Header() {
                     >
                         <button
                             onClick={toggleFullscreen}
-                            className={`flex items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground ${collapsed
+                            className={`flex items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground ${
+                                collapsed
                                     ? "h-10 w-10 justify-center"
                                     : "h-10 w-full gap-3 px-3"
-                                }`}
+                            }`}
                         >
                             {isFullscreen ? (
                                 <Minimize size={18} className="shrink-0" />
@@ -251,12 +272,20 @@ export default function Header() {
                             )}
                             {!collapsed && (
                                 <span className="truncate text-sm font-medium">
-                                    {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+                                    {isFullscreen
+                                        ? "Exit Fullscreen"
+                                        : "Fullscreen"}
                                 </span>
                             )}
                         </button>
                         {collapsed && hoveredNav === "__fullscreen" && (
-                            <NavTooltip label={isFullscreen ? "Exit Fullscreen" : "Fullscreen"} />
+                            <NavTooltip
+                                label={
+                                    isFullscreen
+                                        ? "Exit Fullscreen"
+                                        : "Fullscreen"
+                                }
+                            />
                         )}
                     </div>
 
@@ -268,16 +297,20 @@ export default function Header() {
                     >
                         <button
                             onClick={toggle}
-                            className={`flex items-center rounded-xl text-muted-foreground/50 transition-colors hover:bg-accent/60 hover:text-foreground ${collapsed
+                            className={`flex items-center rounded-xl text-muted-foreground/50 transition-colors hover:bg-accent/60 hover:text-foreground ${
+                                collapsed
                                     ? "h-10 w-10 justify-center"
                                     : "h-10 w-full gap-3 px-3"
-                                }`}
+                            }`}
                         >
                             {collapsed ? (
                                 <ChevronsRight size={18} className="shrink-0" />
                             ) : (
                                 <>
-                                    <ChevronsLeft size={18} className="shrink-0" />
+                                    <ChevronsLeft
+                                        size={18}
+                                        className="shrink-0"
+                                    />
                                     <span className="truncate text-sm font-medium">
                                         Collapse
                                     </span>
@@ -295,15 +328,17 @@ export default function Header() {
             <nav className="animate-float-up fixed bottom-[14px] left-[14px] right-[14px] z-50 flex items-center justify-around rounded-full bg-surface-1/90 px-2 py-2 shadow-[var(--shadow-float)] backdrop-blur-xl lg:hidden">
                 {navItems.map((item) => {
                     const active = isActive(item.to)
-                    const showBadge = item.to === "/participants" && (pendingCount ?? 0) > 0
+                    const showBadge =
+                        item.to === "/participants" && (pendingCount ?? 0) > 0
                     return (
                         <Link
                             key={item.to}
                             to={item.to}
-                            className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 transition-all duration-200 ${active
+                            className={`flex flex-col items-center gap-0.5 rounded-full px-3 py-1.5 transition-all duration-200 ${
+                                active
                                     ? "bg-accent text-foreground"
                                     : "text-muted-foreground"
-                                }`}
+                            }`}
                             activeOptions={{ exact: item.to === "/" }}
                         >
                             <span className="relative">
@@ -354,13 +389,18 @@ export default function Header() {
                             className="gap-2"
                         >
                             <ThemeIcon size={14} />
-                            Theme: {theme.charAt(0).toUpperCase() + theme.slice(1)}
+                            Theme:{" "}
+                            {theme.charAt(0).toUpperCase() + theme.slice(1)}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={toggleFullscreen}
                             className="gap-2"
                         >
-                            {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+                            {isFullscreen ? (
+                                <Minimize size={14} />
+                            ) : (
+                                <Maximize size={14} />
+                            )}
                             {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />

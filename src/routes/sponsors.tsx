@@ -8,13 +8,13 @@ import {
 } from "@tanstack/react-router"
 import {
     type ColumnFiltersState,
-    type PaginationState,
     createColumnHelper,
     flexRender,
     getCoreRowModel,
     getFilteredRowModel,
     getPaginationRowModel,
     getSortedRowModel,
+    type PaginationState,
     type SortingState,
     useReactTable,
 } from "@tanstack/react-table"
@@ -52,11 +52,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import {
-    Sheet,
-    SheetContent,
-    SheetTitle,
-} from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParticipants } from "@/hooks/use-participants"
 import { usePersistedState } from "@/hooks/use-persisted-state"
@@ -78,9 +74,7 @@ function SponsorsLayout() {
     const matches = useMatches()
     const isNewRoute = matches.some((m) => m.routeId === "/sponsors/new")
     const hasChildRoute = matches.some(
-        (m) =>
-            m.routeId === "/sponsors/$id" ||
-            m.routeId === "/sponsors/new",
+        (m) => m.routeId === "/sponsors/$id" || m.routeId === "/sponsors/new",
     )
 
     const { data: cohorts } = useCohorts()
@@ -89,9 +83,10 @@ function SponsorsLayout() {
     const { data: allParticipants } = useParticipants()
 
     const [showImport, setShowImport] = useState(false)
-    const [viewMode, setViewMode] = usePersistedState<
-        "table" | "cards"
-    >("sponsors:viewMode", "table")
+    const [viewMode, setViewMode] = usePersistedState<"table" | "cards">(
+        "sponsors:viewMode",
+        "table",
+    )
     const [globalFilter, setGlobalFilter] = usePersistedState(
         "sponsors:search",
         "",
@@ -101,25 +96,18 @@ function SponsorsLayout() {
         [{ id: "name", desc: false }],
     )
     const [columnFilters, setColumnFilters] =
-        usePersistedState<ColumnFiltersState>(
-            "sponsors:filters",
-            [],
-        )
-    const [pagination, setPagination] =
-        usePersistedState<PaginationState>(
-            "sponsors:pagination",
-            { pageIndex: 0, pageSize: 10 },
-        )
+        usePersistedState<ColumnFiltersState>("sponsors:filters", [])
+    const [pagination, setPagination] = usePersistedState<PaginationState>(
+        "sponsors:pagination",
+        { pageIndex: 0, pageSize: 10 },
+    )
 
     // Pre-compute participant counts per sponsor
     const countMap = useMemo(() => {
         const map = new Map<string, number>()
         for (const p of allParticipants ?? []) {
             if (p.sponsorId) {
-                map.set(
-                    p.sponsorId,
-                    (map.get(p.sponsorId) ?? 0) + 1,
-                )
+                map.set(p.sponsorId, (map.get(p.sponsorId) ?? 0) + 1)
             }
         }
         return map
@@ -139,28 +127,22 @@ function SponsorsLayout() {
     const toggleFilter = (columnId: string, value: string) => {
         setColumnFilters((prev) => {
             const existing = prev.find((f) => f.id === columnId)
-            const current =
-                (existing?.value as string[]) ?? []
+            const current = (existing?.value as string[]) ?? []
             const next = current.includes(value)
                 ? current.filter((v) => v !== value)
                 : [...current, value]
             const rest = prev.filter((f) => f.id !== columnId)
-            return next.length
-                ? [...rest, { id: columnId, value: next }]
-                : rest
+            return next.length ? [...rest, { id: columnId, value: next }] : rest
         })
     }
 
     const removeFilter = (columnId: string, value: string) => {
         setColumnFilters((prev) => {
             const existing = prev.find((f) => f.id === columnId)
-            const current =
-                (existing?.value as string[]) ?? []
+            const current = (existing?.value as string[]) ?? []
             const next = current.filter((v) => v !== value)
             const rest = prev.filter((f) => f.id !== columnId)
-            return next.length
-                ? [...rest, { id: columnId, value: next }]
-                : rest
+            return next.length ? [...rest, { id: columnId, value: next }] : rest
         })
     }
 
@@ -194,15 +176,10 @@ function SponsorsLayout() {
             for (const v of values) {
                 let label = v
                 if (f.id === "isParishMember") {
-                    label =
-                        v === "yes"
-                            ? "Parish Member"
-                            : "Non-Member"
+                    label = v === "yes" ? "Parish Member" : "Non-Member"
                 }
                 const colorMap = pillColors[f.id]
-                const color =
-                    colorMap?.[v] ??
-                    "border-border/60 bg-surface-1"
+                const color = colorMap?.[v] ?? "border-border/60 bg-surface-1"
                 pills.push({
                     id: `${f.id}-${v}`,
                     columnId: f.id,
@@ -219,27 +196,16 @@ function SponsorsLayout() {
     type Pill = (typeof filterPills)[number]
     type PillWithState = Pill & { exiting?: boolean }
     const prevPillsRef = useRef<Pill[]>([])
-    const [exitingPills, setExitingPills] = useState<
-        PillWithState[]
-    >([])
+    const [exitingPills, setExitingPills] = useState<PillWithState[]>([])
 
     useEffect(() => {
-        const currentIds = new Set(
-            filterPills.map((p) => p.id),
-        )
+        const currentIds = new Set(filterPills.map((p) => p.id))
         const prev = prevPillsRef.current
-        const removed = prev.filter(
-            (p) => !currentIds.has(p.id),
-        )
+        const removed = prev.filter((p) => !currentIds.has(p.id))
 
         if (removed.length > 0) {
-            setExitingPills(
-                removed.map((p) => ({ ...p, exiting: true })),
-            )
-            const timer = setTimeout(
-                () => setExitingPills([]),
-                450,
-            )
+            setExitingPills(removed.map((p) => ({ ...p, exiting: true })))
+            const timer = setTimeout(() => setExitingPills([]), 450)
             prevPillsRef.current = filterPills
             return () => clearTimeout(timer)
         }
@@ -248,31 +214,25 @@ function SponsorsLayout() {
     }, [filterPills])
 
     const allPills: PillWithState[] = [
-        ...filterPills.filter(
-            (p) => !exitingPills.some((e) => e.id === p.id),
-        ),
+        ...filterPills.filter((p) => !exitingPills.some((e) => e.id === p.id)),
         ...exitingPills,
     ]
 
     const columns = [
-        columnHelper.accessor(
-            (row) => `${row.lastName}, ${row.firstName}`,
-            {
-                id: "name",
-                header: "Name",
-                cell: ({ row }) => (
-                    <Link
-                        to="/sponsors/$id"
-                        params={{ id: row.original.id }}
-                        className="font-medium text-primary hover:underline"
-                    >
-                        {row.original.lastName},{" "}
-                        {row.original.firstName}
-                    </Link>
-                ),
-                sortingFn: "alphanumeric",
-            },
-        ),
+        columnHelper.accessor((row) => `${row.lastName}, ${row.firstName}`, {
+            id: "name",
+            header: "Name",
+            cell: ({ row }) => (
+                <Link
+                    to="/sponsors/$id"
+                    params={{ id: row.original.id }}
+                    className="font-medium text-primary hover:underline"
+                >
+                    {row.original.lastName}, {row.original.firstName}
+                </Link>
+            ),
+            sortingFn: "alphanumeric",
+        }),
         columnHelper.accessor("email", {
             header: "Email",
             cell: ({ getValue }) => (
@@ -304,9 +264,7 @@ function SponsorsLayout() {
             filterFn: (row, _columnId, filterValue) => {
                 const vals = filterValue as string[]
                 if (!vals?.length) return true
-                const val = row.original.isParishMember
-                    ? "yes"
-                    : "no"
+                const val = row.original.isParishMember ? "yes" : "no"
                 return vals.includes(val)
             },
         }),
@@ -367,14 +325,11 @@ function SponsorsLayout() {
                         Sponsors
                     </h1>
                     <p className="text-sm text-muted-foreground">
-                        {table.getFilteredRowModel().rows.length}{" "}
-                        sponsors
+                        {table.getFilteredRowModel().rows.length} sponsors
                     </p>
                 </div>
                 <div className="flex gap-2">
-                    <ImportButton
-                        onClick={() => setShowImport(true)}
-                    />
+                    <ImportButton onClick={() => setShowImport(true)} />
                     <ExportSponsorsButton
                         sponsors={sponsors ?? []}
                         participants={allParticipants ?? []}
@@ -400,9 +355,7 @@ function SponsorsLayout() {
                         type="text"
                         placeholder="Search by name..."
                         value={globalFilter}
-                        onChange={(e) =>
-                            setGlobalFilter(e.target.value)
-                        }
+                        onChange={(e) => setGlobalFilter(e.target.value)}
                         className="w-full rounded-lg border border-input bg-background py-2 pl-9 pr-3 text-sm"
                     />
                 </div>
@@ -423,28 +376,18 @@ function SponsorsLayout() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="start">
                         <DropdownMenuCheckboxItem
-                            checked={memberFilterValues.includes(
-                                "yes",
-                            )}
+                            checked={memberFilterValues.includes("yes")}
                             onCheckedChange={() =>
-                                toggleFilter(
-                                    "isParishMember",
-                                    "yes",
-                                )
+                                toggleFilter("isParishMember", "yes")
                             }
                             onSelect={(e) => e.preventDefault()}
                         >
                             Yes
                         </DropdownMenuCheckboxItem>
                         <DropdownMenuCheckboxItem
-                            checked={memberFilterValues.includes(
-                                "no",
-                            )}
+                            checked={memberFilterValues.includes("no")}
                             onCheckedChange={() =>
-                                toggleFilter(
-                                    "isParishMember",
-                                    "no",
-                                )
+                                toggleFilter("isParishMember", "no")
                             }
                             onSelect={(e) => e.preventDefault()}
                         >
@@ -452,28 +395,42 @@ function SponsorsLayout() {
                         </DropdownMenuCheckboxItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
-                {viewMode === "cards" && (() => {
-                    const isDesc = sorting.find((s) => s.id === "name")?.desc ?? false
-                    return (
-                        <button
-                            type="button"
-                            onClick={() => {
-                                const current = sorting.find((s) => s.id === "name")
-                                setSorting([{ id: "name", desc: current ? !current.desc : false }])
-                            }}
-                            className="sort-btn inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                            <ArrowUpDown
-                                size={14}
-                                className="sort-icon shrink-0"
-                                data-desc={isDesc}
-                            />
-                            <span className="sort-label" key={isDesc ? "desc" : "asc"}>
-                                {isDesc ? "Z\u2013A" : "A\u2013Z"}
-                            </span>
-                        </button>
-                    )
-                })()}
+                {viewMode === "cards" &&
+                    (() => {
+                        const isDesc =
+                            sorting.find((s) => s.id === "name")?.desc ?? false
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const current = sorting.find(
+                                        (s) => s.id === "name",
+                                    )
+                                    setSorting([
+                                        {
+                                            id: "name",
+                                            desc: current
+                                                ? !current.desc
+                                                : false,
+                                        },
+                                    ])
+                                }}
+                                className="sort-btn inline-flex items-center gap-1.5 rounded-lg border border-input bg-background px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                                <ArrowUpDown
+                                    size={14}
+                                    className="sort-icon shrink-0"
+                                    data-desc={isDesc}
+                                />
+                                <span
+                                    className="sort-label"
+                                    key={isDesc ? "desc" : "asc"}
+                                >
+                                    {isDesc ? "Z\u2013A" : "A\u2013Z"}
+                                </span>
+                            </button>
+                        )
+                    })()}
                 <div className="flex rounded-lg border border-input bg-background p-0.5">
                     <button
                         type="button"
@@ -496,8 +453,7 @@ function SponsorsLayout() {
             <div
                 className="grid transition-all duration-500 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
                 style={{
-                    gridTemplateRows:
-                        filterPills.length > 0 ? "1fr" : "0fr",
+                    gridTemplateRows: filterPills.length > 0 ? "1fr" : "0fr",
                 }}
             >
                 <div className="overflow-hidden">
@@ -508,10 +464,7 @@ function SponsorsLayout() {
                                 type="button"
                                 onClick={() =>
                                     !pill.exiting &&
-                                    removeFilter(
-                                        pill.columnId,
-                                        pill.value,
-                                    )
+                                    removeFilter(pill.columnId, pill.value)
                                 }
                                 className={`group inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-200 hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive ${pill.color} ${pill.exiting ? "animate-pill-out pointer-events-none" : "animate-pill-in"}`}
                             >
@@ -557,15 +510,11 @@ function SponsorsLayout() {
                                                     .getHeaderGroups()
                                                     .map((hg) => (
                                                         <tr
-                                                            key={
-                                                                hg.id
-                                                            }
+                                                            key={hg.id}
                                                             className="border-b border-border bg-muted/50"
                                                         >
                                                             {hg.headers.map(
-                                                                (
-                                                                    header,
-                                                                ) => (
+                                                                (header) => (
                                                                     <th
                                                                         key={
                                                                             header.id
@@ -604,128 +553,107 @@ function SponsorsLayout() {
                                             <tbody>
                                                 {table
                                                     .getRowModel()
-                                                    .rows.map(
-                                                        (row) => (
-                                                            <tr
-                                                                key={
-                                                                    row.id
-                                                                }
-                                                                className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors"
-                                                            >
-                                                                {row
-                                                                    .getVisibleCells()
-                                                                    .map(
-                                                                        (
-                                                                            cell,
-                                                                        ) => (
-                                                                            <td
-                                                                                key={
-                                                                                    cell.id
-                                                                                }
-                                                                                className="px-4 py-3"
-                                                                            >
-                                                                                {flexRender(
-                                                                                    cell
-                                                                                        .column
-                                                                                        .columnDef
-                                                                                        .cell,
-                                                                                    cell.getContext(),
-                                                                                )}
-                                                                            </td>
-                                                                        ),
-                                                                    )}
-                                                            </tr>
-                                                        ),
-                                                    )}
+                                                    .rows.map((row) => (
+                                                        <tr
+                                                            key={row.id}
+                                                            className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors"
+                                                        >
+                                                            {row
+                                                                .getVisibleCells()
+                                                                .map((cell) => (
+                                                                    <td
+                                                                        key={
+                                                                            cell.id
+                                                                        }
+                                                                        className="px-4 py-3"
+                                                                    >
+                                                                        {flexRender(
+                                                                            cell
+                                                                                .column
+                                                                                .columnDef
+                                                                                .cell,
+                                                                            cell.getContext(),
+                                                                        )}
+                                                                    </td>
+                                                                ))}
+                                                        </tr>
+                                                    ))}
                                             </tbody>
                                         </table>
                                     </div>
 
                                     {/* Mobile cards (table mode falls back to cards on small screens) */}
                                     <div className="flex flex-col gap-2 md:hidden">
-                                        {table
-                                            .getRowModel()
-                                            .rows.map((row) => {
-                                                const s =
-                                                    row.original
-                                                const isMember = s.isParishMember
-                                                return (
-                                                    <Link
-                                                        key={s.id}
-                                                        to="/sponsors/$id"
-                                                        params={{
-                                                            id: s.id,
-                                                        }}
-                                                        className={`card-elevated flex items-center justify-between border-l-[3px] p-4 transition-colors ${
-                                                            isMember
-                                                                ? "border-l-success"
-                                                                : "border-l-chart-5"
-                                                        }`}
-                                                    >
-                                                        <div className="min-w-0 flex-1">
-                                                            <span className="font-medium">
-                                                                {
-                                                                    s.lastName
-                                                                }
-
-                                                                ,{" "}
-                                                                {
-                                                                    s.firstName
-                                                                }
-                                                            </span>
-                                                            <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                                                                {s.isParishMember && (
-                                                                    <Badge
-                                                                        variant="secondary"
-                                                                        className="text-xs"
-                                                                    >
-                                                                        Parish
-                                                                        Member
-                                                                    </Badge>
-                                                                )}
-                                                                {s.assignedCount >
-                                                                    0 && (
-                                                                    <span className="text-xs text-muted-foreground">
-                                                                        {
-                                                                            s.assignedCount
-                                                                        }{" "}
-                                                                        participant
-                                                                        {s.assignedCount !==
-                                                                        1
-                                                                            ? "s"
-                                                                            : ""}
-                                                                    </span>
-                                                                )}
-                                                            </div>
+                                        {table.getRowModel().rows.map((row) => {
+                                            const s = row.original
+                                            const isMember = s.isParishMember
+                                            return (
+                                                <Link
+                                                    key={s.id}
+                                                    to="/sponsors/$id"
+                                                    params={{
+                                                        id: s.id,
+                                                    }}
+                                                    className={`card-elevated flex items-center justify-between border-l-[3px] p-4 transition-colors ${
+                                                        isMember
+                                                            ? "border-l-success"
+                                                            : "border-l-chart-5"
+                                                    }`}
+                                                >
+                                                    <div className="min-w-0 flex-1">
+                                                        <span className="font-medium">
+                                                            {s.lastName},{" "}
+                                                            {s.firstName}
+                                                        </span>
+                                                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                                            {s.isParishMember && (
+                                                                <Badge
+                                                                    variant="secondary"
+                                                                    className="text-xs"
+                                                                >
+                                                                    Parish
+                                                                    Member
+                                                                </Badge>
+                                                            )}
+                                                            {s.assignedCount >
+                                                                0 && (
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {
+                                                                        s.assignedCount
+                                                                    }{" "}
+                                                                    participant
+                                                                    {s.assignedCount !==
+                                                                    1
+                                                                        ? "s"
+                                                                        : ""}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        <ChevronRight
-                                                            size={
-                                                                18
-                                                            }
-                                                            className="ml-2 shrink-0 text-muted-foreground"
-                                                        />
-                                                    </Link>
-                                                )
-                                            })}
+                                                    </div>
+                                                    <ChevronRight
+                                                        size={18}
+                                                        className="ml-2 shrink-0 text-muted-foreground"
+                                                    />
+                                                </Link>
+                                            )
+                                        })}
                                     </div>
                                 </>
                             ) : (
                                 /* Card grid view */
                                 <>
-                                <div className="mb-3 flex items-center gap-4 text-xs text-muted-foreground">
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="inline-block h-3 w-3 rounded-sm border-l-[3px] border-l-success bg-success/10" />
-                                        Parish Member
+                                    <div className="mb-3 flex items-center gap-4 text-xs text-muted-foreground">
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="inline-block h-3 w-3 rounded-sm border-l-[3px] border-l-success bg-success/10" />
+                                            Parish Member
+                                        </div>
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="inline-block h-3 w-3 rounded-sm border-l-[3px] border-l-chart-5 bg-chart-5/10" />
+                                            Non-Member
+                                        </div>
                                     </div>
-                                    <div className="flex items-center gap-1.5">
-                                        <span className="inline-block h-3 w-3 rounded-sm border-l-[3px] border-l-chart-5 bg-chart-5/10" />
-                                        Non-Member
-                                    </div>
-                                </div>
-                                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                    {table
-                                        .getRowModel()
-                                        .rows.map((row) => {
+                                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                        {table.getRowModel().rows.map((row) => {
                                             const s = row.original
                                             const initials = `${s.firstName[0]}${s.lastName[0]}`
                                             const isMember = s.isParishMember
@@ -763,12 +691,8 @@ function SponsorsLayout() {
                                                                     "var(--font-heading)",
                                                             }}
                                                         >
-                                                            {
-                                                                s.firstName
-                                                            }{" "}
-                                                            {
-                                                                s.lastName
-                                                            }
+                                                            {s.firstName}{" "}
+                                                            {s.lastName}
                                                         </span>
                                                         <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                                             {s.isParishMember && (
@@ -833,7 +757,7 @@ function SponsorsLayout() {
                                                 </Link>
                                             )
                                         })}
-                                </div>
+                                    </div>
                                 </>
                             )}
                         </>
@@ -848,8 +772,8 @@ function SponsorsLayout() {
                                 No sponsors match your filters
                             </p>
                             <p className="mt-1 text-sm text-muted-foreground/70">
-                                Try adjusting your search or clearing
-                                the filters above.
+                                Try adjusting your search or clearing the
+                                filters above.
                             </p>
                             <button
                                 type="button"
@@ -866,76 +790,53 @@ function SponsorsLayout() {
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                             <span>
                                 Showing{" "}
-                                {table.getState().pagination
-                                    .pageIndex *
-                                    table.getState().pagination
-                                        .pageSize +
+                                {table.getState().pagination.pageIndex *
+                                    table.getState().pagination.pageSize +
                                     1}
                                 –
                                 {Math.min(
-                                    (table.getState().pagination
-                                        .pageIndex +
+                                    (table.getState().pagination.pageIndex +
                                         1) *
-                                        table.getState().pagination
-                                            .pageSize,
-                                    table.getFilteredRowModel()
-                                        .rows.length,
+                                        table.getState().pagination.pageSize,
+                                    table.getFilteredRowModel().rows.length,
                                 )}{" "}
-                                of{" "}
-                                {
-                                    table.getFilteredRowModel()
-                                        .rows.length
-                                }
+                                of {table.getFilteredRowModel().rows.length}
                             </span>
                             <Select
                                 value={String(
-                                    table.getState().pagination
-                                        .pageSize,
+                                    table.getState().pagination.pageSize,
                                 )}
                                 onValueChange={(v) =>
                                     table.setPageSize(Number(v))
                                 }
                             >
-                                <SelectTrigger
-                                    size="sm"
-                                    className="rounded-lg"
-                                >
+                                <SelectTrigger size="sm" className="rounded-lg">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {[10, 25, 50, 100].map(
-                                        (size) => (
-                                            <SelectItem
-                                                key={size}
-                                                value={String(
-                                                    size,
-                                                )}
-                                            >
-                                                {size} / page
-                                            </SelectItem>
-                                        ),
-                                    )}
+                                    {[10, 25, 50, 100].map((size) => (
+                                        <SelectItem
+                                            key={size}
+                                            value={String(size)}
+                                        >
+                                            {size} / page
+                                        </SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="flex items-center gap-1">
                             <button
                                 type="button"
-                                onClick={() =>
-                                    table.previousPage()
-                                }
-                                disabled={
-                                    !table.getCanPreviousPage()
-                                }
+                                onClick={() => table.previousPage()}
+                                disabled={!table.getCanPreviousPage()}
                                 className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-accent transition-colors disabled:opacity-40 disabled:pointer-events-none"
                             >
                                 <ChevronLeft size={14} />
                                 Prev
                             </button>
                             <span className="px-3 text-sm text-muted-foreground">
-                                Page{" "}
-                                {table.getState().pagination
-                                    .pageIndex + 1}{" "}
+                                Page {table.getState().pagination.pageIndex + 1}{" "}
                                 of {table.getPageCount()}
                             </span>
                             <button
@@ -963,8 +864,7 @@ function SponsorsLayout() {
                         No sponsors yet
                     </p>
                     <p className="mt-1 text-sm text-muted-foreground/70">
-                        Sponsors guide participants through the OCIA
-                        journey.
+                        Sponsors guide participants through the OCIA journey.
                     </p>
                     <Link
                         to="/sponsors/new"
@@ -993,9 +893,7 @@ function SponsorsLayout() {
                     className={`p-0 sheet-slide ${isNewRoute ? "w-[90vw] sm:w-[50vw] sm:max-w-2xl" : "w-[90vw] sm:w-[80vw] sm:max-w-5xl"}`}
                     showCloseButton={false}
                 >
-                    <SheetTitle className="sr-only">
-                        Sponsor Details
-                    </SheetTitle>
+                    <SheetTitle className="sr-only">Sponsor Details</SheetTitle>
                     <div className="h-full overflow-y-auto px-6 py-6">
                         <Outlet />
                     </div>

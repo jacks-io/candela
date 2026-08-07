@@ -1,17 +1,10 @@
-import {
-    Download,
-    Loader2,
-    Save,
-    Users,
-    X,
-} from "lucide-react"
+import { Download, Loader2, Save, Users, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { RecordMetadata } from "@/components/record-metadata"
 import { Badge } from "@/components/ui/badge"
 import { DatePicker } from "@/components/ui/date-picker"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParticipants } from "@/hooks/use-participants"
-import { RecordMetadata } from "@/components/record-metadata"
-import { parseLocalDate, todayDateString } from "@/lib/utils"
 import {
     useSession,
     useSessionAttendance,
@@ -19,6 +12,7 @@ import {
     useUpdateSession,
 } from "@/hooks/use-sessions"
 import type { Attendance } from "@/lib/types"
+import { parseLocalDate, todayDateString } from "@/lib/utils"
 
 // ============================================================================
 // Attendance constants
@@ -53,7 +47,12 @@ const statusStyles: Record<
 }
 
 const pastCycle: AttendanceStatus[] = ["present", "absent", "excused"]
-const currentCycle: AttendanceStatus[] = ["unmarked", "present", "absent", "excused"]
+const currentCycle: AttendanceStatus[] = [
+    "unmarked",
+    "present",
+    "absent",
+    "excused",
+]
 
 // ============================================================================
 // Component
@@ -75,9 +74,7 @@ export function SessionDetailContent({
 
     // --- Computed attendance counts ---
     const attendance = existingAttendance ?? []
-    const presentCount = attendance.filter(
-        (a) => a.status === "present",
-    ).length
+    const presentCount = attendance.filter((a) => a.status === "present").length
     const absentCount = attendance.filter((a) => a.status === "absent").length
     const excusedCount = attendance.filter((a) => a.status === "excused").length
 
@@ -271,7 +268,9 @@ export function SessionDetailContent({
                 className="min-h-0 flex-1 overflow-y-auto"
                 onScroll={(e) => setIsScrolled(e.currentTarget.scrollTop > 4)}
             >
-                <div className={`pointer-events-none sticky top-0 z-10 -mb-10 h-10 bg-gradient-to-b from-background via-background/50 to-transparent transition-opacity duration-300 ${isScrolled ? "opacity-100" : "opacity-0"}`} />
+                <div
+                    className={`pointer-events-none sticky top-0 z-10 -mb-10 h-10 bg-gradient-to-b from-background via-background/50 to-transparent transition-opacity duration-300 ${isScrolled ? "opacity-100" : "opacity-0"}`}
+                />
                 <div className="px-6 pb-6">
                     {activeTab === "details" && (
                         <DetailsTab

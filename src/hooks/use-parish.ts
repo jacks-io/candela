@@ -42,8 +42,7 @@ export function useUpdateParish() {
             if (input.state !== undefined) updates.state = input.state
             if (input.zip !== undefined) updates.zip = input.zip
             if (input.phone !== undefined) updates.phone = input.phone
-            if (input.kioskPin !== undefined)
-                updates.kiosk_pin = input.kioskPin
+            if (input.kioskPin !== undefined) updates.kiosk_pin = input.kioskPin
             if (input.kioskTimeoutMs !== undefined)
                 updates.kiosk_timeout_ms = input.kioskTimeoutMs
 

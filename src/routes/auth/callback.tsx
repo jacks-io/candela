@@ -9,7 +9,9 @@ export const Route = createFileRoute("/auth/callback")({
 
 function AuthCallbackPage() {
     const navigate = useNavigate()
-    const [phase, setPhase] = useState<"verifying" | "setup" | "saving" | "error">("verifying")
+    const [phase, setPhase] = useState<
+        "verifying" | "setup" | "saving" | "error"
+    >("verifying")
     const [errorMsg, setErrorMsg] = useState("")
     const [fullName, setFullName] = useState("")
     const [password, setPassword] = useState("")
@@ -23,7 +25,9 @@ function AuthCallbackPage() {
         const handleCallback = async () => {
             const hash = window.location.hash
             if (!hash) {
-                setErrorMsg("No authentication token found. The invite link may have expired.")
+                setErrorMsg(
+                    "No authentication token found. The invite link may have expired.",
+                )
                 setPhase("error")
                 return
             }
@@ -32,7 +36,10 @@ function AuthCallbackPage() {
             const { data, error } = await supabase.auth.getSession()
 
             if (error || !data.session) {
-                setErrorMsg(error?.message ?? "Could not verify your invitation. The link may have expired.")
+                setErrorMsg(
+                    error?.message ??
+                        "Could not verify your invitation. The link may have expired.",
+                )
                 setPhase("error")
                 return
             }
@@ -105,7 +112,9 @@ function AuthCallbackPage() {
             await supabase.auth.signOut()
             navigate({ to: "/login" })
         } catch (err) {
-            setFormError(err instanceof Error ? err.message : "Something went wrong.")
+            setFormError(
+                err instanceof Error ? err.message : "Something went wrong.",
+            )
             setPhase("setup")
         }
     }
@@ -125,10 +134,14 @@ function AuthCallbackPage() {
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-1 shadow-lg">
                         <ClipboardCheck size={32} className="text-gold" />
                     </div>
-                    <h1 className="text-3xl font-bold leading-tight">Welcome to OCIA</h1>
+                    <h1 className="text-3xl font-bold leading-tight">
+                        Welcome to OCIA
+                    </h1>
                     <p className="text-sm text-muted-foreground">
-                        {phase === "verifying" && "Verifying your invitation..."}
-                        {phase === "setup" && "Set up your account to get started"}
+                        {phase === "verifying" &&
+                            "Verifying your invitation..."}
+                        {phase === "setup" &&
+                            "Set up your account to get started"}
                         {phase === "saving" && "Setting up your account..."}
                         {phase === "error" && "Something went wrong"}
                     </p>
@@ -169,7 +182,10 @@ function AuthCallbackPage() {
                                 </div>
                             )}
                             <div>
-                                <label htmlFor="fullName" className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor="fullName"
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Full Name
                                 </label>
                                 <input
@@ -177,23 +193,32 @@ function AuthCallbackPage() {
                                     type="text"
                                     placeholder="Your full name"
                                     value={fullName}
-                                    onChange={(e) => setFullName(e.target.value)}
+                                    onChange={(e) =>
+                                        setFullName(e.target.value)
+                                    }
                                     disabled={phase === "saving"}
                                     required
                                     className="w-full rounded-xl border border-input bg-surface-2 px-3 py-2.5 text-sm transition-shadow focus:ring-2 focus:ring-gold/40 focus:outline-none disabled:opacity-50"
                                 />
                             </div>
                             <div>
-                                <label htmlFor="newPassword" className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor="newPassword"
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Password
                                 </label>
                                 <div className="relative">
                                     <input
                                         id="newPassword"
-                                        type={showPassword ? "text" : "password"}
+                                        type={
+                                            showPassword ? "text" : "password"
+                                        }
                                         placeholder="At least 6 characters"
                                         value={password}
-                                        onChange={(e) => setPassword(e.target.value)}
+                                        onChange={(e) =>
+                                            setPassword(e.target.value)
+                                        }
                                         disabled={phase === "saving"}
                                         required
                                         minLength={6}
@@ -201,24 +226,39 @@ function AuthCallbackPage() {
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => setShowPassword(!showPassword)}
+                                        onClick={() =>
+                                            setShowPassword(!showPassword)
+                                        }
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                                     >
-                                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        {showPassword ? (
+                                            <EyeOff size={16} />
+                                        ) : (
+                                            <Eye size={16} />
+                                        )}
                                     </button>
                                 </div>
                             </div>
                             <div>
-                                <label htmlFor="confirmPassword" className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor="confirmPassword"
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Confirm Password
                                 </label>
                                 <div className="relative">
                                     <input
                                         id="confirmPassword"
-                                        type={showPasswordConfirm ? "text" : "password"}
+                                        type={
+                                            showPasswordConfirm
+                                                ? "text"
+                                                : "password"
+                                        }
                                         placeholder="Re-enter your password"
                                         value={passwordConfirm}
-                                        onChange={(e) => setPasswordConfirm(e.target.value)}
+                                        onChange={(e) =>
+                                            setPasswordConfirm(e.target.value)
+                                        }
                                         disabled={phase === "saving"}
                                         required
                                         minLength={6}
@@ -226,10 +266,18 @@ function AuthCallbackPage() {
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => setShowPasswordConfirm(!showPasswordConfirm)}
+                                        onClick={() =>
+                                            setShowPasswordConfirm(
+                                                !showPasswordConfirm,
+                                            )
+                                        }
                                         className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                                     >
-                                        {showPasswordConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+                                        {showPasswordConfirm ? (
+                                            <EyeOff size={16} />
+                                        ) : (
+                                            <Eye size={16} />
+                                        )}
                                     </button>
                                 </div>
                             </div>
@@ -238,8 +286,15 @@ function AuthCallbackPage() {
                                 disabled={phase === "saving"}
                                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition-all hover:bg-primary/90 hover:shadow-md disabled:opacity-50"
                             >
-                                {phase === "saving" && <Loader2 size={16} className="animate-spin" />}
-                                {phase === "saving" ? "Setting up..." : "Complete Setup"}
+                                {phase === "saving" && (
+                                    <Loader2
+                                        size={16}
+                                        className="animate-spin"
+                                    />
+                                )}
+                                {phase === "saving"
+                                    ? "Setting up..."
+                                    : "Complete Setup"}
                             </button>
                         </form>
                     </div>

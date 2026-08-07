@@ -132,9 +132,17 @@ export function AttendanceAreaChart({ data }: Props) {
     const pcts = isSingle
         ? [
               { pPresent: 0, pExcused: 0, pAbsent: 0 },
-              { pPresent: rawPcts[0].pPresent * 0.4, pExcused: rawPcts[0].pExcused * 0.4, pAbsent: rawPcts[0].pAbsent * 0.4 },
+              {
+                  pPresent: rawPcts[0].pPresent * 0.4,
+                  pExcused: rawPcts[0].pExcused * 0.4,
+                  pAbsent: rawPcts[0].pAbsent * 0.4,
+              },
               rawPcts[0],
-              { pPresent: rawPcts[0].pPresent * 0.4, pExcused: rawPcts[0].pExcused * 0.4, pAbsent: rawPcts[0].pAbsent * 0.4 },
+              {
+                  pPresent: rawPcts[0].pPresent * 0.4,
+                  pExcused: rawPcts[0].pExcused * 0.4,
+                  pAbsent: rawPcts[0].pAbsent * 0.4,
+              },
               { pPresent: 0, pExcused: 0, pAbsent: 0 },
           ]
         : rawPcts
@@ -150,7 +158,8 @@ export function AttendanceAreaChart({ data }: Props) {
 
     // X position for index
     const xFor = useCallback(
-        (i: number) => PAD.left + (n === 1 ? PLOT_W / 2 : (i / (n - 1)) * PLOT_W),
+        (i: number) =>
+            PAD.left + (n === 1 ? PLOT_W / 2 : (i / (n - 1)) * PLOT_W),
         [n],
     )
     // Y position for percentage (scaled to yMax)
@@ -178,9 +187,7 @@ export function AttendanceAreaChart({ data }: Props) {
 
     // Tooltip position
     const tooltipX =
-        hoveredIndex !== null
-            ? xFor(isSingle ? 2 : hoveredIndex)
-            : 0
+        hoveredIndex !== null ? xFor(isSingle ? 2 : hoveredIndex) : 0
     const tooltipOnRight = tooltipX < W / 2
 
     return (
@@ -267,39 +274,46 @@ export function AttendanceAreaChart({ data }: Props) {
                 })}
 
                 {/* Hover crosshair + dots */}
-                {hoveredIndex !== null && (() => {
-                    const ci = isSingle ? 2 : hoveredIndex
-                    return (
-                        <g>
-                            <line
-                                x1={xFor(ci)}
-                                y1={0}
-                                x2={xFor(ci)}
-                                y2={H}
-                                stroke="currentColor"
-                                strokeOpacity={0.2}
-                                strokeWidth={1}
-                                strokeDasharray="4 3"
-                            />
-                            {([
-                                { pts: presentLine, color: LAYERS[2].color },
-                                { pts: excusedLine, color: LAYERS[1].color },
-                                { pts: absentLine, color: LAYERS[0].color },
-                            ]).map((dot, li) => (
-                                <circle
-                                    key={li}
-                                    cx={dot.pts[ci][0]}
-                                    cy={dot.pts[ci][1]}
-                                    r={3.5}
-                                    fill={dot.color}
-                                    stroke="var(--background)"
-                                    strokeWidth={2}
-                                    className="hover-dot"
+                {hoveredIndex !== null &&
+                    (() => {
+                        const ci = isSingle ? 2 : hoveredIndex
+                        return (
+                            <g>
+                                <line
+                                    x1={xFor(ci)}
+                                    y1={0}
+                                    x2={xFor(ci)}
+                                    y2={H}
+                                    stroke="currentColor"
+                                    strokeOpacity={0.2}
+                                    strokeWidth={1}
+                                    strokeDasharray="4 3"
                                 />
-                            ))}
-                        </g>
-                    )
-                })()}
+                                {[
+                                    {
+                                        pts: presentLine,
+                                        color: LAYERS[2].color,
+                                    },
+                                    {
+                                        pts: excusedLine,
+                                        color: LAYERS[1].color,
+                                    },
+                                    { pts: absentLine, color: LAYERS[0].color },
+                                ].map((dot, li) => (
+                                    <circle
+                                        key={li}
+                                        cx={dot.pts[ci][0]}
+                                        cy={dot.pts[ci][1]}
+                                        r={3.5}
+                                        fill={dot.color}
+                                        stroke="var(--background)"
+                                        strokeWidth={2}
+                                        className="hover-dot"
+                                    />
+                                ))}
+                            </g>
+                        )
+                    })()}
             </svg>
 
             {/* HTML tooltip */}

@@ -16,7 +16,9 @@ export default function PageContainer({
     maxWidth?: keyof typeof widthMap
 }) {
     return (
-        <main className={`mx-auto px-4 py-6 md:px-8 md:py-8 ${widthMap[maxWidth]}`}>
+        <main
+            className={`mx-auto px-4 py-6 md:px-8 md:py-8 ${widthMap[maxWidth]}`}
+        >
             {children}
         </main>
     )

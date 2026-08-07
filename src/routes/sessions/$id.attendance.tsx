@@ -1,17 +1,17 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, Loader2, Save, Users } from "lucide-react"
 import { useState } from "react"
-import { Badge } from "@/components/ui/badge"
 import PageContainer from "@/components/PageContainer"
+import { Badge } from "@/components/ui/badge"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParticipants } from "@/hooks/use-participants"
-import { parseLocalDate, todayDateString } from "@/lib/utils"
 import {
     useSession,
     useSessionAttendance,
     useUpdateAttendance,
 } from "@/hooks/use-sessions"
 import type { Attendance } from "@/lib/types"
+import { parseLocalDate, todayDateString } from "@/lib/utils"
 
 export const Route = createFileRoute("/sessions/$id/attendance")({
     component: TakeAttendance,
@@ -47,7 +47,12 @@ const statusStyles: Record<
 
 /** For past sessions, cycle without "unmarked". For today/future, start from unmarked. */
 const pastCycle: AttendanceStatus[] = ["present", "absent", "excused"]
-const currentCycle: AttendanceStatus[] = ["unmarked", "present", "absent", "excused"]
+const currentCycle: AttendanceStatus[] = [
+    "unmarked",
+    "present",
+    "absent",
+    "excused",
+]
 
 function TakeAttendance() {
     const { id } = Route.useParams()

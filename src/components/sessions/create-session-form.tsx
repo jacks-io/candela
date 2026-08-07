@@ -90,9 +90,7 @@ export function CreateSessionForm({
                             type="text"
                             placeholder="e.g., Introduction to the Creed"
                             value={field.state.value}
-                            onChange={(e) =>
-                                field.handleChange(e.target.value)
-                            }
+                            onChange={(e) => field.handleChange(e.target.value)}
                             onBlur={field.handleBlur}
                             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                         />
@@ -114,9 +112,7 @@ export function CreateSessionForm({
                         <textarea
                             rows={3}
                             value={field.state.value}
-                            onChange={(e) =>
-                                field.handleChange(e.target.value)
-                            }
+                            onChange={(e) => field.handleChange(e.target.value)}
                             className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
                         />
                     </div>
@@ -141,10 +137,7 @@ export function CreateSessionForm({
                             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                         >
                             {isSubmitting && (
-                                <Loader2
-                                    size={14}
-                                    className="animate-spin"
-                                />
+                                <Loader2 size={14} className="animate-spin" />
                             )}
                             Create Session
                         </button>

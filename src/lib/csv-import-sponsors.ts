@@ -107,7 +107,10 @@ const EXPECTED_HEADERS = new Set(
 )
 
 function normalizeHeader(raw: string): string {
-    return raw.toLowerCase().trim().replace(/[_\s]+/g, " ")
+    return raw
+        .toLowerCase()
+        .trim()
+        .replace(/[_\s]+/g, " ")
 }
 
 async function readFileRows(
@@ -117,9 +120,7 @@ async function readFileRows(
 
     if (ext === "csv") {
         const text = await file.text()
-        const lines = text
-            .split(/\r?\n/)
-            .filter((l) => l.trim().length > 0)
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
         if (lines.length === 0) return { headers: [], rows: [] }
         const parse = (line: string) =>
             line.split(",").map((c) => c.trim().replace(/^"|"$/g, ""))
@@ -155,7 +156,9 @@ export async function parseSponsorsFile(
     const { headers, rows: rawRows } = await readFileRows(file)
 
     const normalizedHeaders = headers.map(normalizeHeader)
-    const headerValid = EXPECTED_HEADERS.size <= normalizedHeaders.filter((h) => EXPECTED_HEADERS.has(h)).length
+    const headerValid =
+        EXPECTED_HEADERS.size <=
+        normalizedHeaders.filter((h) => EXPECTED_HEADERS.has(h)).length
 
     const col = (name: string): number => {
         const idx = normalizedHeaders.indexOf(name)
@@ -184,12 +187,13 @@ export async function parseSponsorsFile(
         // Skip empty rows
         if (raw.every((c) => !c)) continue
 
-        const lastName = iLastName >= 0 ? raw[iLastName] ?? "" : ""
-        const firstName = iFirstName >= 0 ? raw[iFirstName] ?? "" : ""
-        const email = iEmail >= 0 ? raw[iEmail] ?? "" : ""
-        const phone = iPhone >= 0 ? raw[iPhone] ?? "" : ""
-        const parishMemberRaw = iParishMember >= 0 ? (raw[iParishMember] ?? "").toLowerCase() : ""
-        const notes = iNotes >= 0 ? raw[iNotes] ?? "" : ""
+        const lastName = iLastName >= 0 ? (raw[iLastName] ?? "") : ""
+        const firstName = iFirstName >= 0 ? (raw[iFirstName] ?? "") : ""
+        const email = iEmail >= 0 ? (raw[iEmail] ?? "") : ""
+        const phone = iPhone >= 0 ? (raw[iPhone] ?? "") : ""
+        const parishMemberRaw =
+            iParishMember >= 0 ? (raw[iParishMember] ?? "").toLowerCase() : ""
+        const notes = iNotes >= 0 ? (raw[iNotes] ?? "") : ""
 
         if (!lastName) errors.push("Last name is required")
         if (!firstName) errors.push("First name is required")
@@ -231,7 +235,12 @@ export async function parseSponsorsFile(
 
 export function detectSponsorDuplicates(
     rows: ParsedSponsorRow[],
-    existing: Array<{ id: string; firstName: string; lastName: string; email: string | null }>,
+    existing: Array<{
+        id: string
+        firstName: string
+        lastName: string
+        email: string | null
+    }>,
 ): ParsedSponsorRow[] {
     const emailMap = new Map<string, { id: string; name: string }>()
     const nameMap = new Map<string, { id: string; name: string }>()
@@ -239,7 +248,10 @@ export function detectSponsorDuplicates(
     for (const s of existing) {
         const fullName = `${s.firstName} ${s.lastName}`
         if (s.email) {
-            emailMap.set(s.email.toLowerCase().trim(), { id: s.id, name: fullName })
+            emailMap.set(s.email.toLowerCase().trim(), {
+                id: s.id,
+                name: fullName,
+            })
         }
         const nameKey = `${s.firstName.toLowerCase().trim()}|${s.lastName.toLowerCase().trim()}`
         nameMap.set(nameKey, { id: s.id, name: fullName })
@@ -250,7 +262,11 @@ export function detectSponsorDuplicates(
         if (row.data.email) {
             const match = emailMap.get(row.data.email.toLowerCase().trim())
             if (match) {
-                row.duplicateOf = { id: match.id, name: match.name, reason: "Email match" }
+                row.duplicateOf = {
+                    id: match.id,
+                    name: match.name,
+                    reason: "Email match",
+                }
                 continue
             }
         }
@@ -260,7 +276,11 @@ export function detectSponsorDuplicates(
             const nameKey = `${row.data.firstName.toLowerCase().trim()}|${row.data.lastName.toLowerCase().trim()}`
             const match = nameMap.get(nameKey)
             if (match) {
-                row.duplicateOf = { id: match.id, name: match.name, reason: "Name match" }
+                row.duplicateOf = {
+                    id: match.id,
+                    name: match.name,
+                    reason: "Name match",
+                }
             }
         }
     }

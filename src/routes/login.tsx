@@ -41,7 +41,9 @@ function LoginPage() {
                     <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-surface-1 shadow-lg">
                         <ClipboardCheck size={32} className="text-gold" />
                     </div>
-                    <h1 className="text-3xl font-bold leading-tight">OCIA Manager</h1>
+                    <h1 className="text-3xl font-bold leading-tight">
+                        OCIA Manager
+                    </h1>
                     <p className="text-sm text-muted-foreground">
                         Sign in to manage your OCIA program
                     </p>

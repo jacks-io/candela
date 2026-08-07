@@ -1,6 +1,6 @@
 import { format, parse } from "date-fns"
 import { CalendarIcon } from "lucide-react"
-
+import { useState } from "react"
 import { Button } from "#/components/ui/button"
 import { Calendar } from "#/components/ui/calendar"
 import {
@@ -9,7 +9,6 @@ import {
     PopoverTrigger,
 } from "#/components/ui/popover"
 import { cn } from "#/lib/utils"
-import { useState } from "react"
 
 interface DatePickerProps {
     value: string
@@ -20,9 +19,7 @@ interface DatePickerProps {
 export function DatePicker({ value, onChange, className }: DatePickerProps) {
     const [open, setOpen] = useState(false)
 
-    const selected = value
-        ? parse(value, "yyyy-MM-dd", new Date())
-        : undefined
+    const selected = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -36,7 +33,11 @@ export function DatePicker({ value, onChange, className }: DatePickerProps) {
                     )}
                 >
                     <CalendarIcon className="mr-2 size-4" />
-                    {value ? format(selected!, "PPP") : <span>Pick a date</span>}
+                    {value ? (
+                        format(selected!, "PPP")
+                    ) : (
+                        <span>Pick a date</span>
+                    )}
                 </Button>
             </PopoverTrigger>
             <PopoverContent className="w-auto p-0" align="start">

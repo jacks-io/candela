@@ -32,9 +32,7 @@ export function Disclosure({
                 onClick={toggle}
                 className="group flex items-center gap-1.5 py-1 text-[13px] font-semibold text-muted-foreground/80 transition-colors hover:text-foreground"
             >
-                <span className="leading-none">
-                    {open ? "\u2212" : "+"}
-                </span>
+                <span className="leading-none">{open ? "\u2212" : "+"}</span>
                 <span>{label}</span>
                 <ChevronDown
                     size={13}
@@ -58,9 +56,7 @@ export function Disclosure({
                     className="disclosure-inner"
                     style={{ overflow: overflowVisible ? "visible" : "hidden" }}
                 >
-                    <div className="pt-2">
-                        {children}
-                    </div>
+                    <div className="pt-2">{children}</div>
                 </div>
             </div>
         </div>

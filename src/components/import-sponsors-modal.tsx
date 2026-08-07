@@ -15,8 +15,8 @@ import { useAuth } from "@/lib/auth"
 import {
     detectSponsorDuplicates,
     downloadSponsorsImportTemplate,
-    parseSponsorsFile,
     type ParsedSponsorRow,
+    parseSponsorsFile,
     type SponsorParseResult,
 } from "@/lib/csv-import-sponsors"
 
@@ -26,9 +26,7 @@ const ACCEPTED_EXTENSIONS = [".csv", ".xlsx", ".xls"]
 const ACCEPT_ATTR = ".csv,.xlsx,.xls"
 
 function hasValidExtension(name: string): boolean {
-    return ACCEPTED_EXTENSIONS.some((ext) =>
-        name.toLowerCase().endsWith(ext),
-    )
+    return ACCEPTED_EXTENSIONS.some((ext) => name.toLowerCase().endsWith(ext))
 }
 
 export function ImportSponsorsModal({
@@ -45,8 +43,9 @@ export function ImportSponsorsModal({
     const { data: sponsors } = useSponsors(activeCohort?.id)
 
     const [step, setStep] = useState<Step>("upload")
-    const [parseResult, setParseResult] =
-        useState<SponsorParseResult | null>(null)
+    const [parseResult, setParseResult] = useState<SponsorParseResult | null>(
+        null,
+    )
     const [fileName, setFileName] = useState("")
     const [fileSize, setFileSize] = useState(0)
     const [dragOver, setDragOver] = useState(false)
@@ -85,10 +84,7 @@ export function ImportSponsorsModal({
             setParsing(true)
 
             try {
-                const result = await parseSponsorsFile(
-                    file,
-                    user.parishId,
-                )
+                const result = await parseSponsorsFile(file, user.parishId)
 
                 // Run duplicate detection against existing sponsors
                 if (sponsors?.length) {
@@ -165,7 +161,11 @@ export function ImportSponsorsModal({
         for (let i = 0; i < importableRows.length; i++) {
             const row = importableRows[i]
             try {
-                await createSponsor.mutateAsync({ ...row.data, cohortId: activeCohort?.id ?? null, createdBy: user!.id })
+                await createSponsor.mutateAsync({
+                    ...row.data,
+                    cohortId: activeCohort?.id ?? null,
+                    createdBy: user!.id,
+                })
             } catch (err) {
                 errors.push(
                     `Row ${row.rowNumber}: ${err instanceof Error ? err.message : "Unknown error"}`,
@@ -199,8 +199,7 @@ export function ImportSponsorsModal({
                     <h2 className="text-xl font-semibold leading-snug">
                         {step === "upload" && "Import Sponsors"}
                         {step === "review" && "Review Import"}
-                        {step === "importing" &&
-                            "Import Progress"}
+                        {step === "importing" && "Import Progress"}
                     </h2>
                     <button
                         type="button"
@@ -220,9 +219,7 @@ export function ImportSponsorsModal({
                             fileInputRef={fileInputRef}
                             fileName={fileName}
                             fileSize={fileSize}
-                            onTemplateDownload={
-                                handleTemplateDownload
-                            }
+                            onTemplateDownload={handleTemplateDownload}
                             onDragOver={(e) => {
                                 e.preventDefault()
                                 setDragOver(true)
@@ -230,9 +227,7 @@ export function ImportSponsorsModal({
                             onDragLeave={() => setDragOver(false)}
                             onDrop={handleDrop}
                             onFileInput={handleFileInput}
-                            onBrowse={() =>
-                                fileInputRef.current?.click()
-                            }
+                            onBrowse={() => fileInputRef.current?.click()}
                         />
                     )}
 
@@ -252,7 +247,8 @@ export function ImportSponsorsModal({
                             done={importDone}
                             errors={importErrors}
                             skipped={
-                                (parseResult?.totalInvalid ?? 0) + excludedRows.size
+                                (parseResult?.totalInvalid ?? 0) +
+                                excludedRows.size
                             }
                         />
                     )}
@@ -339,8 +335,8 @@ function UploadStep({
     return (
         <div className="space-y-4">
             <p className="text-sm text-muted-foreground">
-                Upload a CSV or Excel file with sponsor data. Use the
-                template for the expected format.
+                Upload a CSV or Excel file with sponsor data. Use the template
+                for the expected format.
             </p>
 
             <button
@@ -375,9 +371,7 @@ function UploadStep({
                     />
                 )}
                 <p className="text-sm font-medium">
-                    {parsing
-                        ? "Reading file..."
-                        : "Drag & drop a file here"}
+                    {parsing ? "Reading file..." : "Drag & drop a file here"}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                     .xlsx, .xls, or .csv
@@ -393,10 +387,7 @@ function UploadStep({
 
             {fileName && !parsing && (
                 <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2 text-sm">
-                    <FileUp
-                        size={14}
-                        className="text-muted-foreground"
-                    />
+                    <FileUp size={14} className="text-muted-foreground" />
                     <span className="font-medium">{fileName}</span>
                     <span className="text-muted-foreground">
                         ({(fileSize / 1024).toFixed(1)} KB)
@@ -422,13 +413,10 @@ function ReviewStep({
         <div className="space-y-4">
             {!result.headerValid && (
                 <div className="flex items-start gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-sm text-yellow-700 dark:text-yellow-400">
-                    <AlertCircle
-                        size={16}
-                        className="mt-0.5 shrink-0"
-                    />
+                    <AlertCircle size={16} className="mt-0.5 shrink-0" />
                     <span>
-                        Some expected headers are missing. Check that
-                        your file matches the template format.
+                        Some expected headers are missing. Check that your file
+                        matches the template format.
                     </span>
                 </div>
             )}
@@ -518,9 +506,7 @@ function ReviewRow({
 
     return (
         <>
-            <tr
-                className={`border-b border-border last:border-0 ${rowBg}`}
-            >
+            <tr className={`border-b border-border last:border-0 ${rowBg}`}>
                 <td className="px-2 py-2 text-center">
                     <input
                         type="checkbox"
@@ -533,15 +519,9 @@ function ReviewRow({
                 <td className="px-3 py-2 text-muted-foreground">
                     {row.rowNumber}
                 </td>
-                <td className="px-3 py-2">
-                    {row.data.lastName || "—"}
-                </td>
-                <td className="px-3 py-2">
-                    {row.data.firstName || "—"}
-                </td>
-                <td className="px-3 py-2">
-                    {row.data.email || "—"}
-                </td>
+                <td className="px-3 py-2">{row.data.lastName || "—"}</td>
+                <td className="px-3 py-2">{row.data.firstName || "—"}</td>
+                <td className="px-3 py-2">{row.data.email || "—"}</td>
                 <td className="px-3 py-2">
                     {row.data.isParishMember ? "Yes" : "No"}
                 </td>
@@ -568,7 +548,8 @@ function ReviewRow({
                     <td />
                     <td colSpan={6} className="px-3 py-2">
                         <span className="text-xs text-amber-600 dark:text-amber-400">
-                            Possible duplicate of {row.duplicateOf!.name} ({row.duplicateOf!.reason})
+                            Possible duplicate of {row.duplicateOf!.name} (
+                            {row.duplicateOf!.reason})
                         </span>
                     </td>
                 </tr>
@@ -591,8 +572,7 @@ function ImportingStep({
     skipped: number
 }) {
     const successCount = progress - errors.length
-    const pct =
-        total > 0 ? Math.round((progress / total) * 100) : 0
+    const pct = total > 0 ? Math.round((progress / total) * 100) : 0
 
     return (
         <div className="space-y-4">
@@ -622,8 +602,7 @@ function ImportingStep({
                             className="text-green-600 dark:text-green-400"
                         />
                         <span className="text-sm font-medium">
-                            Successfully imported {successCount}{" "}
-                            sponsor
+                            Successfully imported {successCount} sponsor
                             {successCount !== 1 ? "s" : ""}
                         </span>
                     </div>
@@ -631,8 +610,8 @@ function ImportingStep({
                     {skipped > 0 && (
                         <p className="text-sm text-muted-foreground">
                             {skipped} row
-                            {skipped !== 1 ? "s" : ""} skipped due to
-                            validation errors.
+                            {skipped !== 1 ? "s" : ""} skipped due to validation
+                            errors.
                         </p>
                     )}
 
@@ -640,8 +619,8 @@ function ImportingStep({
                         <div className="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
                             <p className="mb-2 text-sm font-medium text-red-600 dark:text-red-400">
                                 {errors.length} row
-                                {errors.length !== 1 ? "s" : ""}{" "}
-                                failed to import:
+                                {errors.length !== 1 ? "s" : ""} failed to
+                                import:
                             </p>
                             <ul className="space-y-1 text-xs text-red-600 dark:text-red-400">
                                 {errors.map((err) => (

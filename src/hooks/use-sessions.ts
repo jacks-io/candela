@@ -129,7 +129,9 @@ export function useUpdateSession() {
         mutationFn: async ({
             id,
             ...input
-        }: Partial<SessionInput> & { id: string }): Promise<SessionWithRelations> => {
+        }: Partial<SessionInput> & {
+            id: string
+        }): Promise<SessionWithRelations> => {
             const updates: Record<string, unknown> = {}
             if (input.date !== undefined) updates.date = input.date
             if (input.topic !== undefined) updates.topic = input.topic
@@ -252,9 +254,7 @@ function mapSessionWithRelations(
         notes: (row.notes as string) ?? null,
         createdBy: (row.created_by as string) ?? null,
         createdAt: new Date(row.created_at as string),
-        updatedAt: row.updated_at
-            ? new Date(row.updated_at as string)
-            : null,
+        updatedAt: row.updated_at ? new Date(row.updated_at as string) : null,
         createdByName: (creatorRow?.full_name as string) ?? null,
         catechist: catechistRow
             ? {
@@ -290,6 +290,13 @@ function mapParticipantRow(row: Record<string, unknown>): Participant {
         parishId: row.parish_id as string,
         notes: (row.notes as string) ?? null,
         createdBy: (row.created_by as string) ?? null,
+        // These three were added to the schema but never to this mapper, so any
+        // participant read through a session query silently lost them.
+        marriageStatus:
+            (row.marriage_status as Participant["marriageStatus"]) ?? null,
+        interviewCompleted: (row.interview_completed as boolean) ?? false,
+        birthCertificateProvided:
+            (row.birth_certificate_provided as boolean) ?? false,
         createdAt: new Date(row.created_at as string),
         updatedAt: new Date((row.updated_at ?? row.created_at) as string),
     }

@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import {
     AlertTriangle,
@@ -14,13 +15,16 @@ import {
 } from "lucide-react"
 import type React from "react"
 import { useMemo } from "react"
-import { useQuery } from "@tanstack/react-query"
 import PageContainer from "@/components/PageContainer"
+import { useCohorts } from "@/hooks/use-cohorts"
 import { useLiturgicalDay } from "@/hooks/use-liturgical-day"
-import { useParticipants, useRecentTransitions, useRecentSacraments } from "@/hooks/use-participants"
+import {
+    useParticipants,
+    useRecentSacraments,
+    useRecentTransitions,
+} from "@/hooks/use-participants"
 import { useAllAttendance, useSessions } from "@/hooks/use-sessions"
 import { useSponsors } from "@/hooks/use-sponsors"
-import { useCohorts } from "@/hooks/use-cohorts"
 import { usePendingCount } from "@/hooks/use-walk-in"
 import { supabase } from "@/lib/supabase"
 import { parseLocalDate, todayDateString } from "@/lib/utils"
@@ -29,17 +33,9 @@ export const Route = createFileRoute("/")({
     component: Dashboard,
 })
 
-const LITURGICAL_COLOR_CLASS: Record<string, string> = {
-    white: "bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-300",
-    red: "bg-red-50 text-red-700 dark:bg-red-950/30 dark:text-red-300",
-    green: "bg-green-50 text-green-700 dark:bg-green-950/30 dark:text-green-300",
-    purple:
-        "bg-purple-50 text-purple-700 dark:bg-purple-950/30 dark:text-purple-300",
-    rose: "bg-pink-50 text-pink-700 dark:bg-pink-950/30 dark:text-pink-300",
-    gold: "bg-yellow-50 text-yellow-700 dark:bg-yellow-950/30 dark:text-yellow-300",
-    black: "bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300",
-}
-
+// NOTE: a third liturgical colour map lives in src/lib/liturgical.ts and uses
+// UPPERCASE keys with different hues (emerald/rose/violet vs green/red/purple).
+// Consolidating them into one token-returning map is BACKLOG UI-1.
 const LITURGICAL_DOT_CLASS: Record<string, string> = {
     white: "bg-amber-400",
     red: "bg-red-500",
@@ -50,17 +46,25 @@ const LITURGICAL_DOT_CLASS: Record<string, string> = {
     black: "bg-zinc-600",
 }
 
-
 function relativeDate(date: Date): string {
     const now = new Date()
-    const localDate = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+    const localDate = new Date(
+        date.getFullYear(),
+        date.getMonth(),
+        date.getDate(),
+    )
     const localNow = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-    const days = Math.round((localNow.getTime() - localDate.getTime()) / (1000 * 60 * 60 * 24))
+    const days = Math.round(
+        (localNow.getTime() - localDate.getTime()) / (1000 * 60 * 60 * 24),
+    )
     if (days === 0) return "Today"
     if (days === 1) return "Yesterday"
     if (days < 7) return `${days}d ago`
     if (days < 30) return `${Math.floor(days / 7)}w ago`
-    return date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+    return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+    })
 }
 
 function Dashboard() {
@@ -68,11 +72,13 @@ function Dashboard() {
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
     const { data: pendingCount } = usePendingCount(activeCohort?.name)
-    const { data: participants, isLoading: loadingParticipants } =
-        useParticipants()
+    const { data: participants } = useParticipants()
     const { data: sessions } = useSessions(activeCohort?.id)
     const { data: allAttendance } = useAllAttendance(activeCohort?.id)
-    const { data: recentTransitions } = useRecentTransitions(5, activeCohort?.name)
+    const { data: recentTransitions } = useRecentTransitions(
+        5,
+        activeCohort?.name,
+    )
     const { data: sponsors } = useSponsors(activeCohort?.id)
     const { data: recentSacraments } = useRecentSacraments(10)
 
@@ -137,12 +143,21 @@ function Dashboard() {
         : null
 
     const cohortParticipants = useMemo(
-        () => (participants ?? []).filter((p) => p.cohortYear === activeCohort?.name),
+        () =>
+            (participants ?? []).filter(
+                (p) => p.cohortYear === activeCohort?.name,
+            ),
         [participants, activeCohort?.name],
     )
 
     const recentActivity = useMemo(() => {
-        type ActivityType = "transition" | "session" | "participant" | "sponsor" | "sacrament" | "status"
+        type ActivityType =
+            | "transition"
+            | "session"
+            | "participant"
+            | "sponsor"
+            | "sacrament"
+            | "status"
         const activities: Array<{
             id: string
             type: ActivityType
@@ -188,7 +203,9 @@ function Dashboard() {
                 id: s.id,
                 type: "session",
                 name: s.topic,
-                detail: isPast ? `${present} of ${total} attended` : "Scheduled",
+                detail: isPast
+                    ? `${present} of ${total} attended`
+                    : "Scheduled",
                 by: s.catechist?.fullName ?? null,
                 date: s.createdAt,
                 linkTo: "/sessions",
@@ -200,7 +217,9 @@ function Dashboard() {
 
         // New participants (recent enrollments in this cohort)
         for (const p of cohortParticipants) {
-            const createdByName = p.createdBy ? profilesMap?.[p.createdBy] ?? null : null
+            const createdByName = p.createdBy
+                ? (profilesMap?.[p.createdBy] ?? null)
+                : null
             if (p.status === "pending") {
                 activities.push({
                     id: `walk-in-${p.id}`,
@@ -217,7 +236,10 @@ function Dashboard() {
                     id: `new-${p.id}`,
                     type: "participant",
                     name: `${p.firstName} ${p.lastName}`,
-                    detail: p.status === "active" ? "Enrolled" : `Status: ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}`,
+                    detail:
+                        p.status === "active"
+                            ? "Enrolled"
+                            : `Status: ${p.status.charAt(0).toUpperCase() + p.status.slice(1)}`,
                     by: createdByName,
                     date: p.createdAt,
                     linkTo: "/participants/$id",
@@ -233,7 +255,7 @@ function Dashboard() {
                 type: "sponsor",
                 name: `${s.firstName} ${s.lastName}`,
                 detail: "Sponsor added",
-                by: s.createdBy ? profilesMap?.[s.createdBy] ?? null : null,
+                by: s.createdBy ? (profilesMap?.[s.createdBy] ?? null) : null,
                 date: s.createdAt,
                 linkTo: "/sponsors",
             })
@@ -241,8 +263,11 @@ function Dashboard() {
 
         // Sacraments received (filtered to active cohort)
         for (const sac of recentSacraments ?? []) {
-            if (activeCohort?.name && sac.cohortYear !== activeCohort.name) continue
-            const label = sac.sacramentType.charAt(0).toUpperCase() + sac.sacramentType.slice(1)
+            if (activeCohort?.name && sac.cohortYear !== activeCohort.name)
+                continue
+            const label =
+                sac.sacramentType.charAt(0).toUpperCase() +
+                sac.sacramentType.slice(1)
             activities.push({
                 id: `sac-${sac.id}`,
                 type: "sacrament",
@@ -258,7 +283,18 @@ function Dashboard() {
         return activities
             .sort((a, b) => b.date.getTime() - a.date.getTime())
             .slice(0, 10)
-    }, [participants, cohortParticipants, allSessions, today, recentTransitions, attendance, sponsors, recentSacraments, activeCohort?.name, profilesMap])
+    }, [
+        participants,
+        cohortParticipants,
+        allSessions,
+        today,
+        recentTransitions,
+        attendance,
+        sponsors,
+        recentSacraments,
+        activeCohort?.name,
+        profilesMap,
+    ])
 
     return (
         <PageContainer>
@@ -278,7 +314,9 @@ function Dashboard() {
                                 <span className="h-1.5 w-1.5 rounded-full bg-gold shadow-[0_0_6px_rgba(184,150,12,0.5)]" />
                                 <span
                                     className="text-sm font-semibold tracking-wide text-gold"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     {activeCohort.name}
                                 </span>
@@ -295,7 +333,9 @@ function Dashboard() {
                             <div className="flex flex-col items-end text-right">
                                 <span
                                     className="text-2xl leading-tight tracking-tight text-gold transition-colors group-hover:text-gold-hover md:text-3xl"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     Start Check-In
                                 </span>
@@ -304,7 +344,10 @@ function Dashboard() {
                                 </span>
                             </div>
                             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-gold text-white transition-all duration-300 group-hover:shadow-[0_0_24px_rgba(184,150,12,0.3)] group-hover:scale-110">
-                                <ArrowRight size={22} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+                                <ArrowRight
+                                    size={22}
+                                    className="transition-transform duration-300 group-hover:translate-x-0.5"
+                                />
                             </div>
                         </Link>
                     )}
@@ -337,9 +380,13 @@ function Dashboard() {
                                 <p
                                     key={c.name}
                                     className="mt-0.5 flex items-center gap-2 text-base italic text-muted-foreground"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
-                                    <span className={`inline-block h-1.5 w-1.5 rounded-full ${LITURGICAL_DOT_CLASS[c.color] ?? LITURGICAL_DOT_CLASS.green}`} />
+                                    <span
+                                        className={`inline-block h-1.5 w-1.5 rounded-full ${LITURGICAL_DOT_CLASS[c.color] ?? LITURGICAL_DOT_CLASS.green}`}
+                                    />
                                     {c.name}
                                 </p>
                             ))}
@@ -347,20 +394,23 @@ function Dashboard() {
                         {/* Easter Vigil countdown — inline below */}
                         {liturgicalDay.daysUntilEasterVigil != null &&
                             liturgicalDay.daysUntilEasterVigil > 0 && (
-                            <p
-                                className="flex items-baseline gap-2 text-xl leading-snug tracking-tight text-foreground/80 md:text-2xl"
-                                style={{ fontFamily: "var(--font-heading)" }}
-                            >
-                                <span className="text-3xl tracking-tighter text-gold md:text-4xl">
-                                    {liturgicalDay.daysUntilEasterVigil}
-                                </span>
-                                <span className="text-muted-foreground">
-                                    {liturgicalDay.daysUntilEasterVigil === 1
-                                        ? "day until Easter Vigil"
-                                        : "days until Easter Vigil"}
-                                </span>
-                            </p>
-                        )}
+                                <p
+                                    className="flex items-baseline gap-2 text-xl leading-snug tracking-tight text-foreground/80 md:text-2xl"
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
+                                >
+                                    <span className="text-3xl tracking-tighter text-gold md:text-4xl">
+                                        {liturgicalDay.daysUntilEasterVigil}
+                                    </span>
+                                    <span className="text-muted-foreground">
+                                        {liturgicalDay.daysUntilEasterVigil ===
+                                        1
+                                            ? "day until Easter Vigil"
+                                            : "days until Easter Vigil"}
+                                    </span>
+                                </p>
+                            )}
                         {liturgicalDay.daysUntilEasterVigil === 0 && (
                             <p
                                 className="mt-3 text-xl italic text-gold md:text-2xl"
@@ -384,19 +434,26 @@ function Dashboard() {
                     </div>
                     <div className="min-w-0 flex-1">
                         <p className="text-sm font-semibold text-warning">
-                            {pendingCount} new walk-in{pendingCount === 1 ? "" : "s"}
+                            {pendingCount} new walk-in
+                            {pendingCount === 1 ? "" : "s"}
                         </p>
                         <p className="text-xs text-muted-foreground">
                             Tap to review
                         </p>
                     </div>
-                    <ArrowRight size={18} className="shrink-0 text-warning/50" />
+                    <ArrowRight
+                        size={18}
+                        className="shrink-0 text-warning/50"
+                    />
                 </Link>
             )}
 
             {/* ── Quick Actions ── */}
             <div className="animate-fade-up stagger-1 mb-10">
-                <SectionHeader icon={<Plus size={18} />} title="Quick Actions" />
+                <SectionHeader
+                    icon={<Plus size={18} />}
+                    title="Quick Actions"
+                />
                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
                     {[
                         {
@@ -437,13 +494,17 @@ function Dashboard() {
                             to={action.to}
                             className="card-elevated group flex items-center gap-3.5 px-5 py-4 transition-transform duration-200 hover:-translate-y-0.5"
                         >
-                            <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${action.ring} ${action.hover}`}>
+                            <div
+                                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 ${action.ring} ${action.hover}`}
+                            >
                                 <action.icon size={18} />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <span
                                     className="text-sm font-semibold leading-tight tracking-tight text-foreground md:text-base"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     {action.label}
                                 </span>
@@ -457,8 +518,14 @@ function Dashboard() {
             </div>
 
             {/* ── Next Session + Attendance ── */}
-            <div className="animate-fade-up stagger-1 mb-10" style={{ animationDelay: "120ms" }}>
-                <SectionHeader icon={<CalendarDays size={18} />} title="Next Session & Attendance" />
+            <div
+                className="animate-fade-up stagger-1 mb-10"
+                style={{ animationDelay: "120ms" }}
+            >
+                <SectionHeader
+                    icon={<CalendarDays size={18} />}
+                    title="Next Session & Attendance"
+                />
 
                 {allSessions.length === 0 ? (
                     /* Empty state — no sessions in this cohort yet */
@@ -478,7 +545,8 @@ function Dashboard() {
                                 Schedule your first session
                             </p>
                             <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                                Create a session to start tracking attendance and keeping your OCIA journey on schedule.
+                                Create a session to start tracking attendance
+                                and keeping your OCIA journey on schedule.
                             </p>
                             <div className="mt-6 flex items-center gap-2 rounded-full border border-gold/30 bg-gold/[0.06] px-5 py-2.5 text-sm font-medium text-gold transition-all duration-300 group-hover:border-gold/50 group-hover:bg-gold group-hover:text-white">
                                 <Plus size={16} />
@@ -505,9 +573,14 @@ function Dashboard() {
                                         <div className="shrink-0 text-center">
                                             <p
                                                 className="text-6xl leading-none tracking-tighter text-gold md:text-7xl"
-                                                style={{ fontFamily: "var(--font-heading)" }}
+                                                style={{
+                                                    fontFamily:
+                                                        "var(--font-heading)",
+                                                }}
                                             >
-                                                {daysUntilNext === 0 ? "Now" : daysUntilNext}
+                                                {daysUntilNext === 0
+                                                    ? "Now"
+                                                    : daysUntilNext}
                                             </p>
                                             <p className="mt-1.5 text-[11px] font-medium uppercase tracking-widest text-gold/50">
                                                 {daysUntilNext === 0
@@ -526,24 +599,38 @@ function Dashboard() {
                                             </p>
                                             <p
                                                 className="mt-1.5 truncate text-2xl font-semibold leading-snug tracking-tight text-foreground md:text-3xl"
-                                                style={{ fontFamily: "var(--font-heading)" }}
+                                                style={{
+                                                    fontFamily:
+                                                        "var(--font-heading)",
+                                                }}
                                             >
                                                 {nextSession.topic}
                                             </p>
                                             <p
                                                 className="mt-1 text-sm text-muted-foreground md:text-base"
-                                                style={{ fontFamily: "var(--font-heading)" }}
+                                                style={{
+                                                    fontFamily:
+                                                        "var(--font-heading)",
+                                                }}
                                             >
-                                                {parseLocalDate(nextSession.date).toLocaleDateString(undefined, {
-                                                    weekday: "long",
-                                                    month: "long",
-                                                    day: "numeric",
-                                                })}
+                                                {parseLocalDate(
+                                                    nextSession.date,
+                                                ).toLocaleDateString(
+                                                    undefined,
+                                                    {
+                                                        weekday: "long",
+                                                        month: "long",
+                                                        day: "numeric",
+                                                    },
+                                                )}
                                             </p>
                                         </div>
 
                                         <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/25 text-gold/40 transition-all duration-300 group-hover:border-gold group-hover:bg-gold group-hover:text-white">
-                                            <ArrowRight size={20} className="transition-transform duration-300 group-hover:translate-x-0.5" />
+                                            <ArrowRight
+                                                size={20}
+                                                className="transition-transform duration-300 group-hover:translate-x-0.5"
+                                            />
                                         </div>
                                     </div>
                                 </Link>
@@ -564,13 +651,19 @@ function Dashboard() {
                                     <div className="flex items-baseline gap-0.5">
                                         <p
                                             className="text-4xl leading-none tracking-tighter text-foreground md:text-5xl"
-                                            style={{ fontFamily: "var(--font-heading)" }}
+                                            style={{
+                                                fontFamily:
+                                                    "var(--font-heading)",
+                                            }}
                                         >
                                             {overallRate}
                                         </p>
                                         <span
                                             className="text-lg text-muted-foreground/40 md:text-xl"
-                                            style={{ fontFamily: "var(--font-heading)" }}
+                                            style={{
+                                                fontFamily:
+                                                    "var(--font-heading)",
+                                            }}
                                         >
                                             %
                                         </span>
@@ -580,11 +673,17 @@ function Dashboard() {
                                 {/* Session bar chart */}
                                 <div className="mt-auto flex items-end gap-2 pt-5">
                                     {recentAttendanceRates.map((r) => (
-                                        <div key={r.date} className="flex flex-1 flex-col items-center gap-1">
+                                        <div
+                                            key={r.date}
+                                            className="flex flex-1 flex-col items-center gap-1"
+                                        >
                                             <span className="text-[10px] font-medium tabular-nums text-muted-foreground/70">
                                                 {r.rate}%
                                             </span>
-                                            <div className="relative w-full overflow-hidden rounded bg-border/20" style={{ height: "56px" }}>
+                                            <div
+                                                className="relative w-full overflow-hidden rounded bg-border/20"
+                                                style={{ height: "56px" }}
+                                            >
                                                 <div
                                                     className={`absolute bottom-0 w-full rounded transition-all duration-500 ${
                                                         r.rate >= 75
@@ -593,11 +692,21 @@ function Dashboard() {
                                                               ? "bg-warning/60"
                                                               : "bg-destructive/60"
                                                     }`}
-                                                    style={{ height: `${Math.max(2, r.rate * 0.56)}px` }}
+                                                    style={{
+                                                        height: `${Math.max(2, r.rate * 0.56)}px`,
+                                                    }}
                                                 />
                                             </div>
                                             <span className="text-[10px] text-muted-foreground/50">
-                                                {parseLocalDate(r.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                                                {parseLocalDate(
+                                                    r.date,
+                                                ).toLocaleDateString(
+                                                    undefined,
+                                                    {
+                                                        month: "short",
+                                                        day: "numeric",
+                                                    },
+                                                )}
                                             </span>
                                         </div>
                                     ))}
@@ -610,7 +719,10 @@ function Dashboard() {
 
             {/* ── Recent Activity ── */}
             <div className="animate-fade-up stagger-2">
-                <SectionHeader icon={<BookOpen size={18} />} title="Recent Activity" />
+                <SectionHeader
+                    icon={<BookOpen size={18} />}
+                    title="Recent Activity"
+                />
 
                 {recentActivity.length === 0 ? (
                     <div className="flex flex-col items-center rounded-[var(--radius-card)] border-2 border-dashed border-border/40 px-8 py-12 text-center">
@@ -624,7 +736,8 @@ function Dashboard() {
                             No activity yet
                         </p>
                         <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                            Stage transitions and session attendance will show up here as your cohort gets going.
+                            Stage transitions and session attendance will show
+                            up here as your cohort gets going.
                         </p>
                     </div>
                 ) : (
@@ -649,88 +762,143 @@ function Dashboard() {
                             <tbody>
                                 {recentActivity.map((activity, i) => {
                                     const meta = {
-                                        transition: { icon: <GitBranch size={12} />, label: "Stage", colors: "bg-chart-4/10 text-chart-4" },
-                                        session: { icon: <BookOpen size={12} />, label: "Session", colors: "bg-info/10 text-info" },
-                                        participant: { icon: <UserPlus size={12} />, label: "Enrolled", colors: "bg-success/10 text-success" },
-                                        sponsor: { icon: <Heart size={12} />, label: "Sponsor", colors: "bg-pink-500/10 text-pink-500" },
-                                        sacrament: { icon: <Church size={12} />, label: "Sacrament", colors: "bg-gold/10 text-gold" },
-                                        status: { icon: <AlertTriangle size={12} />, label: "Walk-in", colors: "bg-warning/10 text-warning" },
+                                        transition: {
+                                            icon: <GitBranch size={12} />,
+                                            label: "Stage",
+                                            colors: "bg-chart-4/10 text-chart-4",
+                                        },
+                                        session: {
+                                            icon: <BookOpen size={12} />,
+                                            label: "Session",
+                                            colors: "bg-info/10 text-info",
+                                        },
+                                        participant: {
+                                            icon: <UserPlus size={12} />,
+                                            label: "Enrolled",
+                                            colors: "bg-success/10 text-success",
+                                        },
+                                        sponsor: {
+                                            icon: <Heart size={12} />,
+                                            label: "Sponsor",
+                                            colors: "bg-pink-500/10 text-pink-500",
+                                        },
+                                        sacrament: {
+                                            icon: <Church size={12} />,
+                                            label: "Sacrament",
+                                            colors: "bg-gold/10 text-gold",
+                                        },
+                                        status: {
+                                            icon: <AlertTriangle size={12} />,
+                                            label: "Walk-in",
+                                            colors: "bg-warning/10 text-warning",
+                                        },
                                     }[activity.type]
 
                                     const linkProps = activity.searchParams
-                                        ? { to: activity.linkTo as "/sessions", search: activity.searchParams }
-                                        : { to: activity.linkTo as "/participants/$id" | "/sponsors", params: activity.linkParams as { id: string } }
+                                        ? {
+                                              to: activity.linkTo as "/sessions",
+                                              search: activity.searchParams,
+                                          }
+                                        : {
+                                              to: activity.linkTo as
+                                                  | "/participants/$id"
+                                                  | "/sponsors",
+                                              params: activity.linkParams as {
+                                                  id: string
+                                              },
+                                          }
 
                                     return (
-                                    <tr
-                                        key={activity.id}
-                                        className={`group transition-colors duration-150 hover:bg-surface-2/30 ${
-                                            i < recentActivity.length - 1 ? "border-b border-border/20" : ""
-                                        }`}
-                                    >
-                                        {/* Type — icon + label */}
-                                        <td className="w-0 whitespace-nowrap py-3 pl-3 pr-5 md:pl-5 md:pr-6">
-                                            <Link
-                                                {...linkProps}
-                                                className="flex items-center gap-2"
-                                            >
-                                                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${meta.colors}`}>
-                                                    {meta.icon}
-                                                </div>
-                                                <span className={`text-[11px] font-semibold uppercase tracking-wide ${meta.colors.split(" ").pop()}`}>
-                                                    {meta.label}
-                                                </span>
-                                            </Link>
-                                        </td>
-
-                                        {/* Activity — name + detail + rate */}
-                                        <td className="max-w-0 py-3 pl-0 pr-3 md:pr-5">
-                                            <Link {...linkProps}>
-                                                <p
-                                                    className="truncate text-sm font-medium text-foreground group-hover:text-gold"
-                                                    style={{ fontFamily: "var(--font-heading)" }}
+                                        <tr
+                                            key={activity.id}
+                                            className={`group transition-colors duration-150 hover:bg-surface-2/30 ${
+                                                i < recentActivity.length - 1
+                                                    ? "border-b border-border/20"
+                                                    : ""
+                                            }`}
+                                        >
+                                            {/* Type — icon + label */}
+                                            <td className="w-0 whitespace-nowrap py-3 pl-3 pr-5 md:pl-5 md:pr-6">
+                                                <Link
+                                                    {...linkProps}
+                                                    className="flex items-center gap-2"
                                                 >
-                                                    {activity.name}
-                                                </p>
-                                                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
-                                                    <span className="truncate">{activity.detail}</span>
-                                                    {activity.rate != null && (
-                                                        <span
-                                                            className={`shrink-0 font-semibold tabular-nums ${
-                                                                activity.rate >= 75
-                                                                    ? "text-success"
-                                                                    : activity.rate >= 50
-                                                                      ? "text-warning"
-                                                                      : "text-destructive"
-                                                            }`}
-                                                        >
-                                                            {activity.attendanceLabel}
+                                                    <div
+                                                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${meta.colors}`}
+                                                    >
+                                                        {meta.icon}
+                                                    </div>
+                                                    <span
+                                                        className={`text-[11px] font-semibold uppercase tracking-wide ${meta.colors.split(" ").pop()}`}
+                                                    >
+                                                        {meta.label}
+                                                    </span>
+                                                </Link>
+                                            </td>
+
+                                            {/* Activity — name + detail + rate */}
+                                            <td className="max-w-0 py-3 pl-0 pr-3 md:pr-5">
+                                                <Link {...linkProps}>
+                                                    <p
+                                                        className="truncate text-sm font-medium text-foreground group-hover:text-gold"
+                                                        style={{
+                                                            fontFamily:
+                                                                "var(--font-heading)",
+                                                        }}
+                                                    >
+                                                        {activity.name}
+                                                    </p>
+                                                    <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                                                        <span className="truncate">
+                                                            {activity.detail}
                                                         </span>
+                                                        {activity.rate !=
+                                                            null && (
+                                                            <span
+                                                                className={`shrink-0 font-semibold tabular-nums ${
+                                                                    activity.rate >=
+                                                                    75
+                                                                        ? "text-success"
+                                                                        : activity.rate >=
+                                                                            50
+                                                                          ? "text-warning"
+                                                                          : "text-destructive"
+                                                                }`}
+                                                            >
+                                                                {
+                                                                    activity.attendanceLabel
+                                                                }
+                                                            </span>
+                                                        )}
+                                                    </p>
+                                                </Link>
+                                            </td>
+
+                                            {/* By */}
+                                            <td className="whitespace-nowrap px-3 py-3 md:px-5">
+                                                <span className="text-xs text-muted-foreground/60">
+                                                    {activity.by ?? "—"}
+                                                </span>
+                                            </td>
+
+                                            {/* When */}
+                                            <td className="whitespace-nowrap px-3 py-3 text-right md:px-5">
+                                                <span className="text-xs tabular-nums text-muted-foreground/50">
+                                                    {relativeDate(
+                                                        activity.date,
+                                                    )}
+                                                </span>
+                                                <p className="text-[10px] text-muted-foreground/35">
+                                                    {activity.date.toLocaleDateString(
+                                                        undefined,
+                                                        {
+                                                            month: "short",
+                                                            day: "numeric",
+                                                        },
                                                     )}
                                                 </p>
-                                            </Link>
-                                        </td>
-
-                                        {/* By */}
-                                        <td className="whitespace-nowrap px-3 py-3 md:px-5">
-                                            <span className="text-xs text-muted-foreground/60">
-                                                {activity.by ?? "—"}
-                                            </span>
-                                        </td>
-
-                                        {/* When */}
-                                        <td className="whitespace-nowrap px-3 py-3 text-right md:px-5">
-                                            <span className="text-xs tabular-nums text-muted-foreground/50">
-                                                {relativeDate(activity.date)}
-                                            </span>
-                                            <p className="text-[10px] text-muted-foreground/35">
-                                                {activity.date.toLocaleDateString(undefined, {
-                                                    month: "short",
-                                                    day: "numeric",
-                                                })}
-                                            </p>
-                                        </td>
-                                    </tr>
+                                            </td>
+                                        </tr>
                                     )
                                 })}
                             </tbody>

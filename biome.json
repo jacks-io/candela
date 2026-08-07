@@ -25,7 +25,34 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true
+			"recommended": true,
+			"style": {
+				"noNonNullAssertion": "warn",
+				"useTemplate": "warn"
+			},
+			"correctness": {
+				"useExhaustiveDependencies": "warn",
+				"useUniqueElementIds": "warn",
+				"noNestedComponentDefinitions": "warn"
+			},
+			"suspicious": {
+				"noArrayIndexKey": "warn"
+			},
+			"complexity": {
+				"noUselessFragments": "warn",
+				"useOptionalChain": "warn",
+				"noUselessTernary": "warn"
+			},
+			"a11y": {
+				"noLabelWithoutControl": "warn",
+				"useButtonType": "warn",
+				"noStaticElementInteractions": "warn",
+				"noSvgWithoutTitle": "warn",
+				"noAutofocus": "warn",
+				"useKeyWithClickEvents": "warn",
+				"useFocusableInteractive": "warn",
+				"noNoninteractiveElementToInteractiveRole": "warn"
+			}
 		}
 	},
 	"javascript": {

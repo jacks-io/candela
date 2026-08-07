@@ -1,31 +1,31 @@
 import {
-    Outlet,
     createFileRoute,
+    Outlet,
     useMatches,
     useNavigate,
 } from "@tanstack/react-router"
-import PageContainer from "@/components/PageContainer"
-import {
-    CalendarDays,
-    LayoutGrid,
-    Loader2,
-    Plus,
-} from "lucide-react"
+import { CalendarDays, LayoutGrid, Loader2, Plus } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { useCohorts } from "@/hooks/use-cohorts"
-import { useAllAttendance, useSessions } from "@/hooks/use-sessions"
-import { usePersistedState } from "@/hooks/use-persisted-state"
-import { SessionCard } from "@/components/sessions/session-card"
-import { SessionCalendar } from "@/components/sessions/session-calendar"
-import { SessionDetailModal } from "@/components/sessions/session-detail-modal"
+import PageContainer from "@/components/PageContainer"
 import { CreateSessionModal } from "@/components/sessions/create-session-modal"
+import { SessionCalendar } from "@/components/sessions/session-calendar"
+import { SessionCard } from "@/components/sessions/session-card"
+import { SessionDetailModal } from "@/components/sessions/session-detail-modal"
 import { UpcomingSessionBanner } from "@/components/sessions/upcoming-session-banner"
+import { useCohorts } from "@/hooks/use-cohorts"
+import { usePersistedState } from "@/hooks/use-persisted-state"
+import { useAllAttendance, useSessions } from "@/hooks/use-sessions"
 import type { SessionWithRelations } from "@/lib/types"
 import { parseLocalDate, todayDateString } from "@/lib/utils"
 
 export const Route = createFileRoute("/sessions")({
     component: SessionsLayout,
-    validateSearch: (search: Record<string, unknown>) => ({
+    // The return type must mark sessionId OPTIONAL, not "present but possibly
+    // undefined". Otherwise the router requires a `search` prop on every Link
+    // and navigate() targeting /sessions or its children.
+    validateSearch: (
+        search: Record<string, unknown>,
+    ): { sessionId?: string } => ({
         sessionId: (search.sessionId as string) || undefined,
     }),
 })
@@ -48,7 +48,13 @@ function SessionsLayout() {
         return <Outlet />
     }
 
-    return <SessionsList isNewRoute={isNewRoute} onCloseNew={() => navigate({ to: "/sessions" })} openSessionId={searchSessionId} />
+    return (
+        <SessionsList
+            isNewRoute={isNewRoute}
+            onCloseNew={() => navigate({ to: "/sessions" })}
+            openSessionId={searchSessionId}
+        />
+    )
 }
 
 function SessionsList({
@@ -186,12 +192,16 @@ function SessionsList({
                                 </div>
                                 <p
                                     className="mt-5 text-xl font-semibold tracking-tight text-foreground md:text-2xl"
-                                    style={{ fontFamily: "var(--font-heading)" }}
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
                                 >
                                     Schedule your first session
                                 </p>
                                 <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                                    Create a session to start tracking attendance and keeping your OCIA journey on schedule.
+                                    Create a session to start tracking
+                                    attendance and keeping your OCIA journey on
+                                    schedule.
                                 </p>
                                 <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/[0.06] px-5 py-2.5 text-sm font-medium text-gold transition-all duration-300 group-hover:border-gold/50 group-hover:bg-gold group-hover:text-white">
                                     <Plus size={16} />
@@ -305,12 +315,15 @@ function SessionsList({
                                     </div>
                                     <p
                                         className="mt-4 text-lg font-semibold tracking-tight text-foreground"
-                                        style={{ fontFamily: "var(--font-heading)" }}
+                                        style={{
+                                            fontFamily: "var(--font-heading)",
+                                        }}
                                     >
                                         No past sessions yet
                                     </p>
                                     <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                                        Completed sessions and their attendance records will appear here.
+                                        Completed sessions and their attendance
+                                        records will appear here.
                                     </p>
                                 </div>
                             )}

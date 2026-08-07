@@ -181,9 +181,7 @@ function ReportsPage() {
                 const records = attendance.filter(
                     (a) => a.participantId === p.id,
                 )
-                const decided = records.filter(
-                    (a) => a.status !== "unmarked",
-                )
+                const decided = records.filter((a) => a.status !== "unmarked")
                 const present = records.filter(
                     (a) => a.status === "present",
                 ).length
@@ -518,7 +516,11 @@ function ReportsPage() {
             {/* ═══════════════════════════════════════════
                 PARTICIPANTS
                ═══════════════════════════════════════════ */}
-            <SectionHeader icon={<Users size={18} />} title="Participants" className="animate-fade-up stagger-4" />
+            <SectionHeader
+                icon={<Users size={18} />}
+                title="Participants"
+                className="animate-fade-up stagger-4"
+            />
 
             <div className="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
                 <span
@@ -664,10 +666,12 @@ function ReportsPage() {
                                 </div>
                             )
                         })
-                    const hasOciaParticipants =
-                        ociaStages.some((s) => s.count > 0)
-                    const hasConfirmationParticipants =
-                        confirmationStages.some((s) => s.count > 0)
+                    const hasOciaParticipants = ociaStages.some(
+                        (s) => s.count > 0,
+                    )
+                    const hasConfirmationParticipants = confirmationStages.some(
+                        (s) => s.count > 0,
+                    )
                     return (
                         <div className="space-y-4">
                             {hasOciaParticipants && (
@@ -837,7 +841,8 @@ function FollowUpCards({
                                     Needing Follow-Up
                                 </h3>
                                 <p className="text-sm text-amber-700 dark:text-amber-400">
-                                    Below 60% attendance — may need a check-in call
+                                    Below 60% attendance — may need a check-in
+                                    call
                                 </p>
                             </div>
                             <button
@@ -884,7 +889,9 @@ function FollowUpCards({
                             </div>
                             <button
                                 type="button"
-                                onClick={() => exportWithoutSponsors(withoutSponsor)}
+                                onClick={() =>
+                                    exportWithoutSponsors(withoutSponsor)
+                                }
                                 className="flex items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-100/80 px-2.5 py-1.5 text-xs font-medium text-blue-800 hover:bg-blue-200 transition-colors dark:border-blue-700 dark:bg-blue-900/40 dark:text-blue-300 dark:hover:bg-blue-900/60"
                                 title="Export without sponsors list"
                             >
@@ -1032,12 +1039,16 @@ function FollowUpRow({
                 <span className="font-medium">
                     {p.lastName}, {p.firstName}
                 </span>
-                <Badge variant={p.attendanceRate < 40 ? "destructive" : "warning"}>
+                <Badge
+                    variant={p.attendanceRate < 40 ? "destructive" : "warning"}
+                >
                     {p.attendanceRate}%
                 </Badge>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                <span>{p.presentCount}/{p.totalSessions} sessions</span>
+                <span>
+                    {p.presentCount}/{p.totalSessions} sessions
+                </span>
                 <span className="text-muted-foreground/40">&middot;</span>
                 <span
                     className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ${TYPE_PILL_COLORS[p.type] ?? ""}`}
@@ -1046,7 +1057,9 @@ function FollowUpRow({
                 </span>
                 {p.currentStage && (
                     <>
-                        <span className="text-muted-foreground/40">&middot;</span>
+                        <span className="text-muted-foreground/40">
+                            &middot;
+                        </span>
                         <span>{p.currentStage.displayName}</span>
                     </>
                 )}
@@ -1099,12 +1112,12 @@ function SponsorRow({
                 </span>
             </div>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                {p.currentStage && (
-                    <span>{p.currentStage.displayName}</span>
-                )}
+                {p.currentStage && <span>{p.currentStage.displayName}</span>}
                 {p.status !== "active" && (
                     <>
-                        <span className="text-muted-foreground/40">&middot;</span>
+                        <span className="text-muted-foreground/40">
+                            &middot;
+                        </span>
                         <span className="capitalize">{p.status}</span>
                     </>
                 )}

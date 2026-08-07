@@ -70,7 +70,10 @@ export function useLiturgicalDay(): LiturgicalDayInfo | null {
         try {
             const now = new Date()
             const year = now.getFullYear()
-            const calendar = romcal.calendarFor({ year, country: "unitedStates" })
+            const calendar = romcal.calendarFor({
+                year,
+                country: "unitedStates",
+            })
 
             const todayStr = todayDateString()
 
@@ -89,7 +92,10 @@ export function useLiturgicalDay(): LiturgicalDayInfo | null {
                 }
             }
 
-            console.log("[romcal] today entries:", JSON.stringify(todayEntries, null, 2))
+            console.log(
+                "[romcal] today entries:",
+                JSON.stringify(todayEntries, null, 2),
+            )
 
             if (todayEntries.length === 0) return null
 
@@ -102,7 +108,10 @@ export function useLiturgicalDay(): LiturgicalDayInfo | null {
 
             const todayEntry = todayEntries[0]
 
-            const colorKey = str(todayEntry.data?.meta?.liturgicalColor?.key ?? todayEntry.data?.meta?.liturgicalColor)
+            const colorKey = str(
+                todayEntry.data?.meta?.liturgicalColor?.key ??
+                    todayEntry.data?.meta?.liturgicalColor,
+            )
             const color = COLOR_MAP[colorKey] ?? "green"
             const typeKey = str(todayEntry.type)
             const rank = RANK_MAP[typeKey] ?? typeKey
@@ -111,7 +120,10 @@ export function useLiturgicalDay(): LiturgicalDayInfo | null {
 
             // Build celebrations list
             const celebrations: Celebration[] = todayEntries.map((entry) => {
-                const entryColorKey = str(entry.data?.meta?.liturgicalColor?.key ?? entry.data?.meta?.liturgicalColor)
+                const entryColorKey = str(
+                    entry.data?.meta?.liturgicalColor?.key ??
+                        entry.data?.meta?.liturgicalColor,
+                )
                 const entryTypeKey = str(entry.type)
                 return {
                     name: String(entry.name ?? ""),

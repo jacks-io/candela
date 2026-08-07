@@ -18,7 +18,6 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SponsorsIndexRouteImport } from './routes/sponsors/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as SessionsIndexRouteImport } from './routes/sessions/index'
-import { Route as ReportsIndexRouteImport } from './routes/reports/index'
 import { Route as ParticipantsIndexRouteImport } from './routes/participants/index'
 import { Route as SponsorsNewRouteImport } from './routes/sponsors/new'
 import { Route as SponsorsIdRouteImport } from './routes/sponsors/$id'
@@ -79,11 +78,6 @@ const SessionsIndexRoute = SessionsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => SessionsRoute,
-} as any)
-const ReportsIndexRoute = ReportsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => ReportsRoute,
 } as any)
 const ParticipantsIndexRoute = ParticipantsIndexRouteImport.update({
   id: '/',
@@ -165,7 +159,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/participants': typeof ParticipantsRouteWithChildren
-  '/reports': typeof ReportsRouteWithChildren
+  '/reports': typeof ReportsRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/sponsors': typeof SponsorsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
@@ -182,7 +176,6 @@ export interface FileRoutesByFullPath {
   '/sponsors/$id': typeof SponsorsIdRoute
   '/sponsors/new': typeof SponsorsNewRoute
   '/participants/': typeof ParticipantsIndexRoute
-  '/reports/': typeof ReportsIndexRoute
   '/sessions/': typeof SessionsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sponsors/': typeof SponsorsIndexRoute
@@ -191,6 +184,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/reports': typeof ReportsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/kiosk/$sessionId': typeof KioskSessionIdRoute
   '/participants/$id': typeof ParticipantsIdRoute
@@ -205,7 +199,6 @@ export interface FileRoutesByTo {
   '/sponsors/$id': typeof SponsorsIdRoute
   '/sponsors/new': typeof SponsorsNewRoute
   '/participants': typeof ParticipantsIndexRoute
-  '/reports': typeof ReportsIndexRoute
   '/sessions': typeof SessionsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/sponsors': typeof SponsorsIndexRoute
@@ -216,7 +209,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/participants': typeof ParticipantsRouteWithChildren
-  '/reports': typeof ReportsRouteWithChildren
+  '/reports': typeof ReportsRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/sponsors': typeof SponsorsRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
@@ -233,7 +226,6 @@ export interface FileRoutesById {
   '/sponsors/$id': typeof SponsorsIdRoute
   '/sponsors/new': typeof SponsorsNewRoute
   '/participants/': typeof ParticipantsIndexRoute
-  '/reports/': typeof ReportsIndexRoute
   '/sessions/': typeof SessionsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sponsors/': typeof SponsorsIndexRoute
@@ -262,7 +254,6 @@ export interface FileRouteTypes {
     | '/sponsors/$id'
     | '/sponsors/new'
     | '/participants/'
-    | '/reports/'
     | '/sessions/'
     | '/settings/'
     | '/sponsors/'
@@ -271,6 +262,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/reports'
     | '/auth/callback'
     | '/kiosk/$sessionId'
     | '/participants/$id'
@@ -285,7 +277,6 @@ export interface FileRouteTypes {
     | '/sponsors/$id'
     | '/sponsors/new'
     | '/participants'
-    | '/reports'
     | '/sessions'
     | '/settings'
     | '/sponsors'
@@ -312,7 +303,6 @@ export interface FileRouteTypes {
     | '/sponsors/$id'
     | '/sponsors/new'
     | '/participants/'
-    | '/reports/'
     | '/sessions/'
     | '/settings/'
     | '/sponsors/'
@@ -323,7 +313,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   LoginRoute: typeof LoginRoute
   ParticipantsRoute: typeof ParticipantsRouteWithChildren
-  ReportsRoute: typeof ReportsRouteWithChildren
+  ReportsRoute: typeof ReportsRoute
   SessionsRoute: typeof SessionsRouteWithChildren
   SponsorsRoute: typeof SponsorsRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
@@ -400,13 +390,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/sessions/'
       preLoaderRoute: typeof SessionsIndexRouteImport
       parentRoute: typeof SessionsRoute
-    }
-    '/reports/': {
-      id: '/reports/'
-      path: '/'
-      fullPath: '/reports/'
-      preLoaderRoute: typeof ReportsIndexRouteImport
-      parentRoute: typeof ReportsRoute
     }
     '/participants/': {
       id: '/participants/'
@@ -532,17 +515,6 @@ const ParticipantsRouteWithChildren = ParticipantsRoute._addFileChildren(
   ParticipantsRouteChildren,
 )
 
-interface ReportsRouteChildren {
-  ReportsIndexRoute: typeof ReportsIndexRoute
-}
-
-const ReportsRouteChildren: ReportsRouteChildren = {
-  ReportsIndexRoute: ReportsIndexRoute,
-}
-
-const ReportsRouteWithChildren =
-  ReportsRoute._addFileChildren(ReportsRouteChildren)
-
 interface SessionsIdRouteChildren {
   SessionsIdAttendanceRoute: typeof SessionsIdAttendanceRoute
 }
@@ -591,7 +563,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   LoginRoute: LoginRoute,
   ParticipantsRoute: ParticipantsRouteWithChildren,
-  ReportsRoute: ReportsRouteWithChildren,
+  ReportsRoute: ReportsRoute,
   SessionsRoute: SessionsRouteWithChildren,
   SponsorsRoute: SponsorsRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,

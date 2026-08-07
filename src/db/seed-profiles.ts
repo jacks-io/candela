@@ -1,5 +1,4 @@
 import { config } from "dotenv"
-import { eq } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { parishes, profiles } from "./schema"
 

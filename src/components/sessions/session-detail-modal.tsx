@@ -1,9 +1,5 @@
-import {
-    Dialog,
-    DialogContent,
-    DialogTitle,
-} from "@/components/ui/dialog"
 import { VisuallyHidden } from "radix-ui"
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { SessionDetailContent } from "./session-detail-content"
 
 export function SessionDetailModal({
@@ -19,7 +15,10 @@ export function SessionDetailModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-3xl max-h-[85vh] flex flex-col overflow-hidden p-0 transition-all duration-300 ease-in-out" showCloseButton={false}>
+            <DialogContent
+                className="sm:max-w-3xl max-h-[85vh] flex flex-col overflow-hidden p-0 transition-all duration-300 ease-in-out"
+                showCloseButton={false}
+            >
                 <VisuallyHidden.Root>
                     <DialogTitle>Session Details</DialogTitle>
                 </VisuallyHidden.Root>

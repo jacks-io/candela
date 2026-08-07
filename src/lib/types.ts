@@ -70,7 +70,12 @@ export const PARTICIPANT_STATUSES = [
     "completed",
     "pending",
 ] as const
-export const ATTENDANCE_STATUSES = ["present", "absent", "excused", "unmarked"] as const
+export const ATTENDANCE_STATUSES = [
+    "present",
+    "absent",
+    "excused",
+    "unmarked",
+] as const
 export const SACRAMENT_TYPES = [
     "baptism",
     "confirmation",

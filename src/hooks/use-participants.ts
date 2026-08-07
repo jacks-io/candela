@@ -285,7 +285,11 @@ export function useRecentTransitions(limit = 10, cohortName?: string) {
             }
             const { data, error } = await query
             if (error) throw error
-            return (data ?? []).map((row: Record<string, unknown>) => ({
+            // The select string is built conditionally, so PostgREST's static
+            // parser cannot infer a row type and yields ParserError. The rows
+            // are hand-mapped below, so widen deliberately.
+            const rows = (data ?? []) as unknown as Record<string, unknown>[]
+            return rows.map((row) => ({
                 id: row.id as string,
                 participantId: row.participant_id as string,
                 fromStageId: (row.from_stage_id as string) ?? null,

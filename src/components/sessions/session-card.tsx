@@ -1,9 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import {
-    ChevronRight,
-    ClipboardCheck,
-    Monitor,
-} from "lucide-react"
+import { ChevronRight, ClipboardCheck, Monitor } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import type { SessionWithRelations } from "@/lib/types"
 import { parseLocalDate } from "@/lib/utils"
@@ -167,7 +163,10 @@ export function SessionCard({
             >
                 {session.topic}
                 {variant === "upcoming" && (
-                    <Badge variant="success" className="ml-2 text-[10px] align-middle">
+                    <Badge
+                        variant="success"
+                        className="ml-2 text-[10px] align-middle"
+                    >
                         Upcoming
                     </Badge>
                 )}
@@ -176,14 +175,11 @@ export function SessionCard({
                 className="mt-0.5 text-sm text-muted-foreground"
                 style={{ fontFamily: "var(--font-heading)" }}
             >
-                {parseLocalDate(session.date).toLocaleDateString(
-                    undefined,
-                    {
-                        weekday: "short",
-                        month: "short",
-                        day: "numeric",
-                    },
-                )}
+                {parseLocalDate(session.date).toLocaleDateString(undefined, {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                })}
                 {session.catechist && ` · ${session.catechist.fullName}`}
             </p>
 

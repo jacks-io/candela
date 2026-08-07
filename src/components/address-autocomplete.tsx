@@ -2,8 +2,8 @@ import { MapPin } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
     ensurePlaces,
-    parseAddressComponents,
     type ParsedAddress,
+    parseAddressComponents,
 } from "@/lib/google-places"
 
 interface Suggestion {
@@ -34,7 +34,8 @@ export function AddressAutocomplete({
     const [activeIndex, setActiveIndex] = useState(-1)
     const [enabled, setEnabled] = useState(false)
 
-    const sessionRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null)
+    const sessionRef =
+        useRef<google.maps.places.AutocompleteSessionToken | null>(null)
     const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const containerRef = useRef<HTMLDivElement>(null)
     const listRef = useRef<HTMLUListElement>(null)
@@ -44,49 +45,61 @@ export function AddressAutocomplete({
         let cancelled = false
         ensurePlaces().then((ok) => {
             if (cancelled || !ok) return
-            sessionRef.current = new google.maps.places.AutocompleteSessionToken()
+            sessionRef.current =
+                new google.maps.places.AutocompleteSessionToken()
             setEnabled(true)
         })
-        return () => { cancelled = true }
+        return () => {
+            cancelled = true
+        }
     }, [])
 
-    const fetchSuggestions = useCallback(async (input: string) => {
-        if (!enabled || input.length < 3) {
-            setSuggestions([])
-            setOpen(false)
-            return
-        }
-
-        try {
-            const request: google.maps.places.AutocompleteRequest = {
-                input,
-                sessionToken: sessionRef.current!,
-                includedRegionCodes: ["us"],
-                includedPrimaryTypes: ["street_address", "subpremise", "premise"],
+    const fetchSuggestions = useCallback(
+        async (input: string) => {
+            if (!enabled || input.length < 3) {
+                setSuggestions([])
+                setOpen(false)
+                return
             }
 
-            const { suggestions: results } =
-                await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(request)
+            try {
+                const request: google.maps.places.AutocompleteRequest = {
+                    input,
+                    sessionToken: sessionRef.current!,
+                    includedRegionCodes: ["us"],
+                    includedPrimaryTypes: [
+                        "street_address",
+                        "subpremise",
+                        "premise",
+                    ],
+                }
 
-            const mapped: Suggestion[] = []
-            for (const s of results) {
-                const p = s.placePrediction
-                if (!p) continue
-                mapped.push({
-                    placeId: p.placeId,
-                    mainText: p.mainText?.text ?? "",
-                    secondaryText: p.secondaryText?.text ?? "",
-                })
+                const { suggestions: results } =
+                    await google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions(
+                        request,
+                    )
+
+                const mapped: Suggestion[] = []
+                for (const s of results) {
+                    const p = s.placePrediction
+                    if (!p) continue
+                    mapped.push({
+                        placeId: p.placeId,
+                        mainText: p.mainText?.text ?? "",
+                        secondaryText: p.secondaryText?.text ?? "",
+                    })
+                }
+                setSuggestions(mapped)
+                setActiveIndex(-1)
+                setOpen(mapped.length > 0)
+            } catch (err) {
+                console.error("Autocomplete fetch error:", err)
+                setSuggestions([])
+                setOpen(false)
             }
-            setSuggestions(mapped)
-            setActiveIndex(-1)
-            setOpen(mapped.length > 0)
-        } catch (err) {
-            console.error("Autocomplete fetch error:", err)
-            setSuggestions([])
-            setOpen(false)
-        }
-    }, [enabled])
+        },
+        [enabled],
+    )
 
     const handleChange = (text: string) => {
         onChange(text)
@@ -115,7 +128,8 @@ export function AddressAutocomplete({
                 onSelect(parsed)
 
                 // Refresh session token for next search
-                sessionRef.current = new google.maps.places.AutocompleteSessionToken()
+                sessionRef.current =
+                    new google.maps.places.AutocompleteSessionToken()
             } catch (err) {
                 console.error("Place details error:", err)
             }
@@ -130,14 +144,18 @@ export function AddressAutocomplete({
             e.preventDefault()
             setActiveIndex((i) => {
                 const next = i < suggestions.length - 1 ? i + 1 : 0
-                listRef.current?.children[next]?.scrollIntoView({ block: "nearest" })
+                listRef.current?.children[next]?.scrollIntoView({
+                    block: "nearest",
+                })
                 return next
             })
         } else if (e.key === "ArrowUp") {
             e.preventDefault()
             setActiveIndex((i) => {
                 const next = i > 0 ? i - 1 : suggestions.length - 1
-                listRef.current?.children[next]?.scrollIntoView({ block: "nearest" })
+                listRef.current?.children[next]?.scrollIntoView({
+                    block: "nearest",
+                })
                 return next
             })
         } else if (e.key === "Enter") {
@@ -212,7 +230,9 @@ export function AddressAutocomplete({
                                 className="shrink-0 text-muted-foreground"
                             />
                             <span>
-                                <span className="font-medium">{s.mainText}</span>
+                                <span className="font-medium">
+                                    {s.mainText}
+                                </span>
                                 <span className="ml-1 text-muted-foreground">
                                     {s.secondaryText}
                                 </span>

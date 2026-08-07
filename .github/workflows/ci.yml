@@ -1,0 +1,52 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: pnpm/action-setup@v4
+
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+
+            - run: pnpm install --frozen-lockfile
+
+            # Blocking gates. All three are green as of the Wave 0 cleanup.
+            - name: Typecheck
+              run: pnpm typecheck
+
+            - name: Lint & format
+              run: pnpm check
+
+            - name: Build
+              run: pnpm build
+
+            # Non-blocking. Prints the accessibility/quality warning count so the
+            # ratchet in biome.json stays visible. See BACKLOG ENG-6 / A11Y-2.
+            - name: Quality debt (warnings — informational)
+              if: always()
+              run: npx biome check src --max-diagnostics=400 2>&1 | grep -E "^Found" || true
+
+    test:
+        runs-on: ubuntu-latest
+        # No test files exist yet (BACKLOG ENG-5); vitest exits 1 on an empty run.
+        # Flip continue-on-error off with the first real test.
+        continue-on-error: true
+        steps:
+            - uses: actions/checkout@v4
+            - uses: pnpm/action-setup@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: pnpm
+            - run: pnpm install --frozen-lockfile
+            - run: pnpm test

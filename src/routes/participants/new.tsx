@@ -262,9 +262,28 @@ function NewParticipant() {
                             </form.Field>
                         </div>
 
-                        <form.Subscribe selector={(s) => ({ address: s.values.address, city: s.values.city, state: s.values.state, zip: s.values.zip, dateOfBirth: s.values.dateOfBirth })}>
+                        <form.Subscribe
+                            selector={(s) => ({
+                                address: s.values.address,
+                                city: s.values.city,
+                                state: s.values.state,
+                                zip: s.values.zip,
+                                dateOfBirth: s.values.dateOfBirth,
+                            })}
+                        >
                             {(vals) => (
-                                <Disclosure label="Address & date of birth" filledCount={[vals.address, vals.city, vals.state, vals.zip, vals.dateOfBirth].filter(Boolean).length}>
+                                <Disclosure
+                                    label="Address & date of birth"
+                                    filledCount={
+                                        [
+                                            vals.address,
+                                            vals.city,
+                                            vals.state,
+                                            vals.zip,
+                                            vals.dateOfBirth,
+                                        ].filter(Boolean).length
+                                    }
+                                >
                                     <div className="space-y-3">
                                         <div>
                                             <label className="mb-1 block text-xs font-medium text-muted-foreground">
@@ -273,8 +292,14 @@ function NewParticipant() {
                                             <form.Field name="address">
                                                 {(field) => (
                                                     <AddressAutocomplete
-                                                        value={field.state.value}
-                                                        onChange={(v) => field.handleChange(v)}
+                                                        value={
+                                                            field.state.value
+                                                        }
+                                                        onChange={(v) =>
+                                                            field.handleChange(
+                                                                v,
+                                                            )
+                                                        }
                                                         onSelect={(parsed) => {
                                                             form.setFieldValue(
                                                                 "city",
@@ -289,7 +314,9 @@ function NewParticipant() {
                                                                 parsed.zip,
                                                             )
                                                         }}
-                                                        onBlur={field.handleBlur}
+                                                        onBlur={
+                                                            field.handleBlur
+                                                        }
                                                         className={inputClass}
                                                     />
                                                 )}
@@ -305,13 +332,19 @@ function NewParticipant() {
                                                         </label>
                                                         <input
                                                             type="text"
-                                                            value={field.state.value}
+                                                            value={
+                                                                field.state
+                                                                    .value
+                                                            }
                                                             onChange={(e) =>
                                                                 field.handleChange(
-                                                                    e.target.value,
+                                                                    e.target
+                                                                        .value,
                                                                 )
                                                             }
-                                                            className={inputClass}
+                                                            className={
+                                                                inputClass
+                                                            }
                                                         />
                                                     </div>
                                                 )}
@@ -324,13 +357,19 @@ function NewParticipant() {
                                                         </label>
                                                         <input
                                                             type="text"
-                                                            value={field.state.value}
+                                                            value={
+                                                                field.state
+                                                                    .value
+                                                            }
                                                             onChange={(e) =>
                                                                 field.handleChange(
-                                                                    e.target.value,
+                                                                    e.target
+                                                                        .value,
                                                                 )
                                                             }
-                                                            className={inputClass}
+                                                            className={
+                                                                inputClass
+                                                            }
                                                         />
                                                     </div>
                                                 )}
@@ -343,13 +382,19 @@ function NewParticipant() {
                                                         </label>
                                                         <input
                                                             type="text"
-                                                            value={field.state.value}
+                                                            value={
+                                                                field.state
+                                                                    .value
+                                                            }
                                                             onChange={(e) =>
                                                                 field.handleChange(
-                                                                    e.target.value,
+                                                                    e.target
+                                                                        .value,
                                                                 )
                                                             }
-                                                            className={inputClass}
+                                                            className={
+                                                                inputClass
+                                                            }
                                                         />
                                                     </div>
                                                 )}
@@ -363,8 +408,14 @@ function NewParticipant() {
                                                         Date of Birth
                                                     </label>
                                                     <DatePicker
-                                                        value={field.state.value}
-                                                        onChange={(v) => field.handleChange(v)}
+                                                        value={
+                                                            field.state.value
+                                                        }
+                                                        onChange={(v) =>
+                                                            field.handleChange(
+                                                                v,
+                                                            )
+                                                        }
                                                     />
                                                 </div>
                                             )}
@@ -500,9 +551,22 @@ function NewParticipant() {
                             }}
                         </form.Subscribe>
 
-                        <form.Subscribe selector={(s) => ({ marriageStatus: s.values.marriageStatus, sponsorId: s.values.sponsorId })}>
+                        <form.Subscribe
+                            selector={(s) => ({
+                                marriageStatus: s.values.marriageStatus,
+                                sponsorId: s.values.sponsorId,
+                            })}
+                        >
                             {(vals) => (
-                                <Disclosure label="More details" filledCount={[vals.marriageStatus, vals.sponsorId].filter(Boolean).length}>
+                                <Disclosure
+                                    label="More details"
+                                    filledCount={
+                                        [
+                                            vals.marriageStatus,
+                                            vals.sponsorId,
+                                        ].filter(Boolean).length
+                                    }
+                                >
                                     <div className="space-y-3">
                                         <form.Field name="marriageStatus">
                                             {(field) => (
@@ -511,10 +575,15 @@ function NewParticipant() {
                                                         Marriage Status
                                                     </label>
                                                     <Select
-                                                        value={field.state.value || "__none__"}
+                                                        value={
+                                                            field.state.value ||
+                                                            "__none__"
+                                                        }
                                                         onValueChange={(v) =>
                                                             field.handleChange(
-                                                                v === "__none__" ? "" : v,
+                                                                v === "__none__"
+                                                                    ? ""
+                                                                    : v,
                                                             )
                                                         }
                                                     >
@@ -525,11 +594,22 @@ function NewParticipant() {
                                                             <SelectItem value="__none__">
                                                                 Not specified
                                                             </SelectItem>
-                                                            {MARRIAGE_STATUSES.map((s) => (
-                                                                <SelectItem key={s} value={s}>
-                                                                    {MARRIAGE_STATUS_LABELS[s]}
-                                                                </SelectItem>
-                                                            ))}
+                                                            {MARRIAGE_STATUSES.map(
+                                                                (s) => (
+                                                                    <SelectItem
+                                                                        key={s}
+                                                                        value={
+                                                                            s
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            MARRIAGE_STATUS_LABELS[
+                                                                                s
+                                                                            ]
+                                                                        }
+                                                                    </SelectItem>
+                                                                ),
+                                                            )}
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
@@ -543,10 +623,15 @@ function NewParticipant() {
                                                         Sponsor
                                                     </label>
                                                     <Select
-                                                        value={field.state.value || "__none__"}
+                                                        value={
+                                                            field.state.value ||
+                                                            "__none__"
+                                                        }
                                                         onValueChange={(v) =>
                                                             field.handleChange(
-                                                                v === "__none__" ? "" : v,
+                                                                v === "__none__"
+                                                                    ? ""
+                                                                    : v,
                                                             )
                                                         }
                                                     >
@@ -557,12 +642,17 @@ function NewParticipant() {
                                                             <SelectItem value="__none__">
                                                                 None assigned
                                                             </SelectItem>
-                                                            {(sponsors ?? []).map((s) => (
+                                                            {(
+                                                                sponsors ?? []
+                                                            ).map((s) => (
                                                                 <SelectItem
                                                                     key={s.id}
                                                                     value={s.id}
                                                                 >
-                                                                    {s.firstName} {s.lastName}
+                                                                    {
+                                                                        s.firstName
+                                                                    }{" "}
+                                                                    {s.lastName}
                                                                 </SelectItem>
                                                             ))}
                                                         </SelectContent>
@@ -603,9 +693,21 @@ function NewParticipant() {
                             )}
                         </form.Field>
 
-                        <form.Subscribe selector={(s) => ({ interview: s.values.interviewCompleted, birthCert: s.values.birthCertificateProvided })}>
+                        <form.Subscribe
+                            selector={(s) => ({
+                                interview: s.values.interviewCompleted,
+                                birthCert: s.values.birthCertificateProvided,
+                            })}
+                        >
                             {(vals) => (
-                                <Disclosure label="Document checklist" filledCount={[vals.interview, vals.birthCert].filter(Boolean).length}>
+                                <Disclosure
+                                    label="Document checklist"
+                                    filledCount={
+                                        [vals.interview, vals.birthCert].filter(
+                                            Boolean,
+                                        ).length
+                                    }
+                                >
                                     <div className="space-y-2.5 rounded-lg border border-border/60 bg-muted/30 p-3">
                                         <form.Field name="interviewCompleted">
                                             {(field) => (
@@ -614,8 +716,12 @@ function NewParticipant() {
                                                         Initial Interview
                                                     </div>
                                                     <Switch
-                                                        checked={field.state.value}
-                                                        onCheckedChange={field.handleChange}
+                                                        checked={
+                                                            field.state.value
+                                                        }
+                                                        onCheckedChange={
+                                                            field.handleChange
+                                                        }
                                                     />
                                                 </div>
                                             )}
@@ -627,8 +733,12 @@ function NewParticipant() {
                                                         Birth Certificate
                                                     </div>
                                                     <Switch
-                                                        checked={field.state.value}
-                                                        onCheckedChange={field.handleChange}
+                                                        checked={
+                                                            field.state.value
+                                                        }
+                                                        onCheckedChange={
+                                                            field.handleChange
+                                                        }
                                                     />
                                                 </div>
                                             )}

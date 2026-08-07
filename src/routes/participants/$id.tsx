@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import {
     AlertTriangle,
     Calendar,
@@ -22,6 +22,7 @@ import {
 } from "lucide-react"
 import { useState } from "react"
 import { AddressAutocomplete } from "@/components/address-autocomplete"
+import { RecordMetadata } from "@/components/record-metadata"
 import { Badge } from "@/components/ui/badge"
 import { DatePicker } from "@/components/ui/date-picker"
 import {
@@ -67,7 +68,6 @@ import {
     type Stage,
     type StageTransitionWithDetails,
 } from "@/lib/types"
-import { RecordMetadata } from "@/components/record-metadata"
 import { parseLocalDate } from "@/lib/utils"
 
 export const Route = createFileRoute("/participants/$id")({
@@ -98,7 +98,6 @@ function ParticipantDetail() {
     const { data: transitions } = useParticipantTransitions(id)
     const { data: sacraments } = useParticipantSacraments(id)
     const { data: attendanceRecords } = useParticipantAttendance(id)
-    const { data: stages } = useStages()
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
     const { data: sponsors } = useSponsors(activeCohort?.id)
@@ -419,8 +418,10 @@ function ProfileTab({
     const [oType, setOType] = useState<Participant["type"]>("catechumen")
     const [oDenomination, setODenomination] = useState("")
     const [oSponsorId, setOSponsorId] = useState<string | null>(null)
-    const [oMarriage, setOMarriage] = useState("")
-    const [oStatus, setOStatus] = useState("")
+    const [oMarriage, setOMarriage] = useState<
+        NonNullable<Participant["marriageStatus"]> | ""
+    >("")
+    const [oStatus, setOStatus] = useState<Participant["status"]>("active")
 
     const openOciaEdit = () => {
         setOType(participant.type)
@@ -718,7 +719,9 @@ function ProfileTab({
                                 </label>
                                 <Select
                                     value={oStatus}
-                                    onValueChange={setOStatus}
+                                    onValueChange={(v) =>
+                                        setOStatus(v as Participant["status"])
+                                    }
                                 >
                                     <SelectTrigger className="w-full rounded-lg capitalize">
                                         <SelectValue />
@@ -781,7 +784,13 @@ function ProfileTab({
                                 <Select
                                     value={oMarriage || "__none__"}
                                     onValueChange={(v) =>
-                                        setOMarriage(v === "__none__" ? "" : v)
+                                        setOMarriage(
+                                            v === "__none__"
+                                                ? ""
+                                                : (v as NonNullable<
+                                                      Participant["marriageStatus"]
+                                                  >),
+                                        )
                                     }
                                 >
                                     <SelectTrigger className="w-full rounded-lg">
@@ -1117,7 +1126,8 @@ function ProfileTab({
                             No notes yet
                         </p>
                         <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                            Add a note to keep track of conversations, follow-ups, or anything relevant.
+                            Add a note to keep track of conversations,
+                            follow-ups, or anything relevant.
                         </p>
                     </div>
                 )}
@@ -1274,7 +1284,10 @@ function JourneyTab({
             {/* Form — always in DOM so grid-template-rows animates */}
             <div
                 className="grid transition-[grid-template-rows,margin-top] duration-400 ease-[var(--ease-spring)]"
-                style={{ gridTemplateRows: showForm ? "1fr" : "0fr", marginTop: showForm ? "1.5rem" : 0 }}
+                style={{
+                    gridTemplateRows: showForm ? "1fr" : "0fr",
+                    marginTop: showForm ? "1.5rem" : 0,
+                }}
             >
                 <div className="overflow-hidden">
                     <div
@@ -1329,9 +1342,7 @@ function JourneyTab({
                                 <Select
                                     value={riteName || "__none__"}
                                     onValueChange={(v) =>
-                                        setRiteName(
-                                            v === "__none__" ? "" : v,
-                                        )
+                                        setRiteName(v === "__none__" ? "" : v)
                                     }
                                 >
                                     <SelectTrigger className="w-full rounded-lg">
@@ -1414,7 +1425,9 @@ function JourneyTab({
             </div>
 
             {/* Stage progress indicator */}
-            <div className={`card-elevated p-5 ${!isEmpty || showForm ? "mt-6" : ""}`}>
+            <div
+                className={`card-elevated p-5 ${!isEmpty || showForm ? "mt-6" : ""}`}
+            >
                 <h4 className="mb-4 text-base font-medium leading-snug text-muted-foreground">
                     Stage Progress
                 </h4>
@@ -1502,7 +1515,9 @@ function JourneyTab({
                                         </div>
                                     )}
                                     <div className="text-xs text-muted-foreground">
-                                        {parseLocalDate(t.date).toLocaleDateString()}{" "}
+                                        {parseLocalDate(
+                                            t.date,
+                                        ).toLocaleDateString()}{" "}
                                         · Recorded by{" "}
                                         {t.recordedByProfile.fullName}
                                     </div>
@@ -1524,8 +1539,8 @@ function JourneyTab({
                             No transitions recorded
                         </p>
                         <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                            Track this participant's journey through the
-                            OCIA stages.
+                            Track this participant's journey through the OCIA
+                            stages.
                         </p>
                         <button
                             type="button"
@@ -1595,177 +1610,172 @@ function SacramentsTab({
             {/* Header — visible when has data or form open */}
             {(!isEmpty || showAdd) && (
                 <div className="flex items-center justify-between">
-                        <h3 className="text-base font-medium leading-snug text-muted-foreground">
-                            {sacraments.length} sacrament
-                            {sacraments.length !== 1 ? "s" : ""} recorded
-                        </h3>
-                        <button
-                            type="button"
-                            onClick={() =>
-                                showAdd ? setShowAdd(false) : openAdd()
-                            }
-                            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                                showAdd
-                                    ? "border-primary/30 bg-primary/5 text-primary"
-                                    : "border-border hover:bg-accent"
-                            }`}
-                        >
-                            <Plus
-                                size={14}
-                                className={`transition-transform duration-300 ${showAdd ? "rotate-45" : ""}`}
-                            />
-                            Add Sacrament
-                        </button>
+                    <h3 className="text-base font-medium leading-snug text-muted-foreground">
+                        {sacraments.length} sacrament
+                        {sacraments.length !== 1 ? "s" : ""} recorded
+                    </h3>
+                    <button
+                        type="button"
+                        onClick={() =>
+                            showAdd ? setShowAdd(false) : openAdd()
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                            showAdd
+                                ? "border-primary/30 bg-primary/5 text-primary"
+                                : "border-border hover:bg-accent"
+                        }`}
+                    >
+                        <Plus
+                            size={14}
+                            className={`transition-transform duration-300 ${showAdd ? "rotate-45" : ""}`}
+                        />
+                        Add Sacrament
+                    </button>
                 </div>
             )}
 
             {/* Form — always in DOM so grid-template-rows animates */}
             <div
                 className="grid transition-[grid-template-rows,margin-top] duration-400 ease-[var(--ease-spring)]"
-                style={{ gridTemplateRows: showAdd ? "1fr" : "0fr", marginTop: showAdd ? "1rem" : 0 }}
+                style={{
+                    gridTemplateRows: showAdd ? "1fr" : "0fr",
+                    marginTop: showAdd ? "1rem" : 0,
+                }}
             >
                 <div className="overflow-hidden">
                     <div
                         className={`rounded-xl border border-primary/20 bg-primary/5 p-4 transition-opacity duration-300 ${showAdd ? "opacity-100" : "opacity-0"}`}
                     >
-                                <h4 className="mb-3 text-base font-semibold leading-snug">
-                                    Record Sacrament
-                                </h4>
-                                <div className="space-y-3">
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="mb-1 block text-sm font-medium">
-                                                Sacrament
-                                            </label>
-                                            <Select
-                                                value={addType}
-                                                onValueChange={(v) =>
-                                                    setAddType(
-                                                        v as SacramentReceived["sacramentType"],
-                                                    )
-                                                }
-                                            >
-                                                <SelectTrigger className="w-full rounded-lg capitalize">
-                                                    <SelectValue />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {SACRAMENT_TYPES.map(
-                                                        (t) => (
-                                                            <SelectItem
-                                                                key={t}
-                                                                value={t}
-                                                                className="capitalize"
-                                                            >
-                                                                {t}
-                                                            </SelectItem>
-                                                        ),
-                                                    )}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-sm font-medium">
-                                                Date Received
-                                            </label>
-                                            <DatePicker
-                                                value={addDate}
-                                                onChange={setAddDate}
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div>
-                                            <label className="mb-1 block text-sm font-medium">
-                                                Location
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={addLocation}
-                                                onChange={(e) =>
-                                                    setAddLocation(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="e.g. Saint Michael Parish"
-                                                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="mb-1 block text-sm font-medium">
-                                                Minister
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={addMinister}
-                                                onChange={(e) =>
-                                                    setAddMinister(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="e.g. Fr. John Smith"
-                                                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium">
-                                            Notes{" "}
-                                            <span className="font-normal text-muted-foreground">
-                                                (optional)
-                                            </span>
-                                        </label>
-                                        <textarea
-                                            rows={2}
-                                            value={addNotes}
-                                            onChange={(e) =>
-                                                setAddNotes(e.target.value)
-                                            }
-                                            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                                        />
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <label className="text-sm font-medium">
-                                            Proof on file
-                                        </label>
-                                        <Switch
-                                            checked={addProof}
-                                            onCheckedChange={setAddProof}
-                                        />
-                                    </div>
-                                    <div className="flex justify-end gap-2">
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setShowAdd(false)
-                                            }
-                                            className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent transition-colors"
-                                        >
-                                            <X size={14} />
-                                            Cancel
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={handleAdd}
-                                            disabled={
-                                                createSacrament.isPending ||
-                                                !addDate ||
-                                                !addLocation.trim() ||
-                                                !addMinister.trim()
-                                            }
-                                            className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
-                                        >
-                                            {createSacrament.isPending ? (
-                                                <Loader2
-                                                    size={14}
-                                                    className="animate-spin"
-                                                />
-                                            ) : (
-                                                <Save size={14} />
-                                            )}
-                                            Save
-                                        </button>
-                                    </div>
+                        <h4 className="mb-3 text-base font-semibold leading-snug">
+                            Record Sacrament
+                        </h4>
+                        <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium">
+                                        Sacrament
+                                    </label>
+                                    <Select
+                                        value={addType}
+                                        onValueChange={(v) =>
+                                            setAddType(
+                                                v as SacramentReceived["sacramentType"],
+                                            )
+                                        }
+                                    >
+                                        <SelectTrigger className="w-full rounded-lg capitalize">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {SACRAMENT_TYPES.map((t) => (
+                                                <SelectItem
+                                                    key={t}
+                                                    value={t}
+                                                    className="capitalize"
+                                                >
+                                                    {t}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium">
+                                        Date Received
+                                    </label>
+                                    <DatePicker
+                                        value={addDate}
+                                        onChange={setAddDate}
+                                    />
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium">
+                                        Location
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={addLocation}
+                                        onChange={(e) =>
+                                            setAddLocation(e.target.value)
+                                        }
+                                        placeholder="e.g. Saint Michael Parish"
+                                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-sm font-medium">
+                                        Minister
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={addMinister}
+                                        onChange={(e) =>
+                                            setAddMinister(e.target.value)
+                                        }
+                                        placeholder="e.g. Fr. John Smith"
+                                        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                                    />
+                                </div>
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium">
+                                    Notes{" "}
+                                    <span className="font-normal text-muted-foreground">
+                                        (optional)
+                                    </span>
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    value={addNotes}
+                                    onChange={(e) =>
+                                        setAddNotes(e.target.value)
+                                    }
+                                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                                />
+                            </div>
+                            <div className="flex items-center justify-between">
+                                <label className="text-sm font-medium">
+                                    Proof on file
+                                </label>
+                                <Switch
+                                    checked={addProof}
+                                    onCheckedChange={setAddProof}
+                                />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdd(false)}
+                                    className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-accent transition-colors"
+                                >
+                                    <X size={14} />
+                                    Cancel
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={handleAdd}
+                                    disabled={
+                                        createSacrament.isPending ||
+                                        !addDate ||
+                                        !addLocation.trim() ||
+                                        !addMinister.trim()
+                                    }
+                                    className="inline-flex items-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
+                                >
+                                    {createSacrament.isPending ? (
+                                        <Loader2
+                                            size={14}
+                                            className="animate-spin"
+                                        />
+                                    ) : (
+                                        <Save size={14} />
+                                    )}
+                                    Save
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1783,7 +1793,8 @@ function SacramentsTab({
                         No sacraments recorded
                     </p>
                     <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                        Record sacraments this participant has received to track their initiation progress.
+                        Record sacraments this participant has received to track
+                        their initiation progress.
                     </p>
                     <button
                         type="button"

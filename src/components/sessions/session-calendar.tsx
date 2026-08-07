@@ -27,8 +27,8 @@ export function SessionCalendar({
     onSessionClick: (session: SessionWithRelations) => void
     onDateClick: (dateStr: string) => void
 }) {
-    const [currentMonth, setCurrentMonth] = useState(
-        () => startOfMonth(new Date()),
+    const [currentMonth, setCurrentMonth] = useState(() =>
+        startOfMonth(new Date()),
     )
     const today = new Date()
 
@@ -37,8 +37,7 @@ export function SessionCalendar({
 
     // Also fetch adjacent year if month is Jan or Dec
     const month = currentMonth.getMonth()
-    const adjacentYear =
-        month === 0 ? year - 1 : month === 11 ? year + 1 : null
+    const adjacentYear = month === 0 ? year - 1 : month === 11 ? year + 1 : null
     const { data: adjacentLiturgicalMap } = useLiturgicalCalendar(
         adjacentYear ?? year,
     )

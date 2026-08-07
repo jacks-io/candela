@@ -454,14 +454,7 @@ export async function exportWithoutSponsors(
     participants: ParticipantWithRelations[],
     filename = "ocia-without-sponsors.xlsx",
 ) {
-    const headers = [
-        "Participant",
-        "Type",
-        "Stage",
-        "Status",
-        "Email",
-        "Phone",
-    ]
+    const headers = ["Participant", "Type", "Stage", "Status", "Email", "Phone"]
 
     const rows = participants.map((p) => [
         `${p.lastName}, ${p.firstName}`,

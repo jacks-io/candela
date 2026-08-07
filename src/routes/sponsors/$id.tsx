@@ -46,14 +46,9 @@ function InfoRow({
 }) {
     return (
         <div className="flex items-start gap-3 py-2">
-            <Icon
-                size={16}
-                className="mt-0.5 shrink-0 text-muted-foreground"
-            />
+            <Icon size={16} className="mt-0.5 shrink-0 text-muted-foreground" />
             <div>
-                <div className="text-xs text-muted-foreground">
-                    {label}
-                </div>
+                <div className="text-xs text-muted-foreground">{label}</div>
                 <div className="text-sm">{value || "—"}</div>
             </div>
         </div>
@@ -65,8 +60,7 @@ function SponsorDetail() {
     const navigate = useNavigate()
     const { user } = useAuth()
     const { data: sponsor, isLoading } = useSponsor(id)
-    const { data: assignedParticipants = [] } =
-        useParticipantsBySponsor(id)
+    const { data: assignedParticipants = [] } = useParticipantsBySponsor(id)
     const updateSponsor = useUpdateSponsor()
     const deleteSponsor = useDeleteSponsor()
 
@@ -160,9 +154,7 @@ function SponsorDetail() {
     if (!sponsor) {
         return (
             <div className="p-4 text-center">
-                <p className="text-muted-foreground">
-                    Sponsor not found.
-                </p>
+                <p className="text-muted-foreground">Sponsor not found.</p>
             </div>
         )
     }
@@ -176,18 +168,20 @@ function SponsorDetail() {
                         {sponsor.firstName} {sponsor.lastName}
                     </h1>
                     <div className="mt-1 flex flex-wrap gap-2">
-                        <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
-                            sponsor.isParishMember
-                                ? "border-success/40 bg-success/8 text-success"
-                                : "border-chart-5/40 bg-chart-5/8 text-chart-5"
-                        }`}>
-                            {sponsor.isParishMember ? "Parish Member" : "Non-Member"}
+                        <span
+                            className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${
+                                sponsor.isParishMember
+                                    ? "border-success/40 bg-success/8 text-success"
+                                    : "border-chart-5/40 bg-chart-5/8 text-chart-5"
+                            }`}
+                        >
+                            {sponsor.isParishMember
+                                ? "Parish Member"
+                                : "Non-Member"}
                         </span>
                         <span className="text-sm text-muted-foreground">
                             {assignedParticipants.length} participant
-                            {assignedParticipants.length !== 1
-                                ? "s"
-                                : ""}{" "}
+                            {assignedParticipants.length !== 1 ? "s" : ""}{" "}
                             assigned
                         </span>
                     </div>
@@ -214,10 +208,7 @@ function SponsorDetail() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
                     <div className="card-float w-full max-w-sm p-6">
                         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
-                            <Trash2
-                                size={24}
-                                className="text-destructive"
-                            />
+                            <Trash2 size={24} className="text-destructive" />
                         </div>
                         <h3 className="mb-1 text-xl font-semibold leading-snug">
                             Delete Sponsor
@@ -225,8 +216,7 @@ function SponsorDetail() {
                         <p className="mb-5 text-sm text-muted-foreground">
                             Are you sure you want to delete{" "}
                             <span className="font-medium text-foreground">
-                                {sponsor.firstName}{" "}
-                                {sponsor.lastName}
+                                {sponsor.firstName} {sponsor.lastName}
                             </span>
                             ?
                             {assignedParticipants.length > 0 &&
@@ -236,9 +226,7 @@ function SponsorDetail() {
                         <div className="flex justify-end gap-2">
                             <button
                                 type="button"
-                                onClick={() =>
-                                    setShowDeleteConfirm(false)
-                                }
+                                onClick={() => setShowDeleteConfirm(false)}
                                 className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors"
                             >
                                 Cancel
@@ -345,9 +333,7 @@ function SponsorDetail() {
                             <div className="flex justify-end gap-2 pt-1">
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        setEditingContact(false)
-                                    }
+                                    onClick={() => setEditingContact(false)}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-accent transition-colors"
                                 >
                                     Cancel
@@ -411,9 +397,7 @@ function SponsorDetail() {
                     {editingDetails ? (
                         <div className="space-y-3 animate-fade-up">
                             <div className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 p-3">
-                                <div className="text-sm">
-                                    Parish Member
-                                </div>
+                                <div className="text-sm">Parish Member</div>
                                 <Switch
                                     checked={dParishMember}
                                     onCheckedChange={setDParishMember}
@@ -426,18 +410,14 @@ function SponsorDetail() {
                                 <textarea
                                     rows={3}
                                     value={dNotes}
-                                    onChange={(e) =>
-                                        setDNotes(e.target.value)
-                                    }
+                                    onChange={(e) => setDNotes(e.target.value)}
                                     className={`${inputClass} resize-none`}
                                 />
                             </div>
                             <div className="flex justify-end gap-2 pt-1">
                                 <button
                                     type="button"
-                                    onClick={() =>
-                                        setEditingDetails(false)
-                                    }
+                                    onClick={() => setEditingDetails(false)}
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm hover:bg-accent transition-colors"
                                 >
                                     Cancel
@@ -445,9 +425,7 @@ function SponsorDetail() {
                                 <button
                                     type="button"
                                     onClick={saveDetails}
-                                    disabled={
-                                        updateSponsor.isPending
-                                    }
+                                    disabled={updateSponsor.isPending}
                                     className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                                 >
                                     {updateSponsor.isPending ? (
@@ -474,9 +452,7 @@ function SponsorDetail() {
                                         Parish Member
                                     </div>
                                     <div className="text-sm">
-                                        {sponsor.isParishMember
-                                            ? "Yes"
-                                            : "No"}
+                                        {sponsor.isParishMember ? "Yes" : "No"}
                                     </div>
                                 </div>
                             </div>
@@ -489,10 +465,7 @@ function SponsorDetail() {
             <div className="animate-fade-up stagger-2 card-elevated mt-6 p-5">
                 <div className="mb-3 flex items-center justify-between">
                     <h3 className="flex items-center gap-2 text-lg font-semibold leading-snug">
-                        <Users
-                            size={16}
-                            className="text-muted-foreground"
-                        />
+                        <Users size={16} className="text-muted-foreground" />
                         Assigned Participants
                     </h3>
                     <button
@@ -504,7 +477,10 @@ function SponsorDetail() {
                                 : "border-border hover:bg-accent"
                         }`}
                     >
-                        <Plus size={12} className={`transition-transform duration-300 ${showAssign ? "rotate-45" : ""}`} />
+                        <Plus
+                            size={12}
+                            className={`transition-transform duration-300 ${showAssign ? "rotate-45" : ""}`}
+                        />
                         Assign
                     </button>
                 </div>
@@ -512,9 +488,7 @@ function SponsorDetail() {
                 {showAssign && (
                     <AssignParticipantPicker
                         sponsorId={id}
-                        assignedIds={assignedParticipants.map(
-                            (p) => p.id,
-                        )}
+                        assignedIds={assignedParticipants.map((p) => p.id)}
                         onClose={() => setShowAssign(false)}
                     />
                 )}
@@ -561,7 +535,10 @@ function SponsorDetail() {
                                 : "border-border hover:bg-accent"
                         }`}
                     >
-                        <Plus size={12} className={`transition-transform duration-300 ${showNoteForm ? "rotate-45" : ""}`} />
+                        <Plus
+                            size={12}
+                            className={`transition-transform duration-300 ${showNoteForm ? "rotate-45" : ""}`}
+                        />
                         Add Note
                     </button>
                 </div>
@@ -571,7 +548,9 @@ function SponsorDetail() {
                     style={{ gridTemplateRows: showNoteForm ? "1fr" : "0fr" }}
                 >
                     <div className="overflow-hidden">
-                        <div className={`rounded-xl border border-primary/20 bg-primary/5 p-4 mb-4 transition-opacity duration-300 ${showNoteForm ? "opacity-100" : "opacity-0"}`}>
+                        <div
+                            className={`rounded-xl border border-primary/20 bg-primary/5 p-4 mb-4 transition-opacity duration-300 ${showNoteForm ? "opacity-100" : "opacity-0"}`}
+                        >
                             <textarea
                                 rows={4}
                                 value={noteText}
@@ -594,10 +573,20 @@ function SponsorDetail() {
                                     <button
                                         type="button"
                                         onClick={handleSaveNote}
-                                        disabled={!noteText.trim() || updateSponsor.isPending}
+                                        disabled={
+                                            !noteText.trim() ||
+                                            updateSponsor.isPending
+                                        }
                                         className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
                                     >
-                                        {updateSponsor.isPending ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                                        {updateSponsor.isPending ? (
+                                            <Loader2
+                                                size={14}
+                                                className="animate-spin"
+                                            />
+                                        ) : (
+                                            <Save size={14} />
+                                        )}
                                         Save
                                     </button>
                                 </div>
@@ -651,8 +640,7 @@ function AssignedParticipantRow({
                 <p className="mb-2 text-sm">
                     Remove{" "}
                     <span className="font-medium">
-                        {participant.firstName}{" "}
-                        {participant.lastName}
+                        {participant.firstName} {participant.lastName}
                     </span>{" "}
                     from this sponsor?
                 </p>
@@ -671,10 +659,7 @@ function AssignedParticipantRow({
                         className="inline-flex items-center gap-1 rounded-md bg-destructive px-2 py-1 text-xs text-white hover:bg-destructive/90 transition-colors disabled:opacity-50"
                     >
                         {updateParticipant.isPending ? (
-                            <Loader2
-                                size={12}
-                                className="animate-spin"
-                            />
+                            <Loader2 size={12} className="animate-spin" />
                         ) : (
                             <X size={12} />
                         )}
@@ -692,17 +677,11 @@ function AssignedParticipantRow({
                 params={{ id: participant.id }}
                 className="flex flex-1 items-center gap-3 hover:text-primary transition-colors"
             >
-                <User
-                    size={16}
-                    className="shrink-0 text-muted-foreground"
-                />
+                <User size={16} className="shrink-0 text-muted-foreground" />
                 <span className="text-sm font-medium">
                     {participant.firstName} {participant.lastName}
                 </span>
-                <Badge
-                    variant="outline"
-                    className="capitalize text-xs"
-                >
+                <Badge variant="outline" className="capitalize text-xs">
                     {participant.type}
                 </Badge>
             </Link>
@@ -743,8 +722,7 @@ function AssignParticipantPicker({
 
     const filtered = unassigned.filter((p) => {
         if (!search) return true
-        const name =
-            `${p.firstName} ${p.lastName}`.toLowerCase()
+        const name = `${p.firstName} ${p.lastName}`.toLowerCase()
         return name.includes(search.toLowerCase())
     })
 
@@ -778,10 +756,7 @@ function AssignParticipantPicker({
                             onClick={() => handleAssign(p.id)}
                             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent transition-colors"
                         >
-                            <Plus
-                                size={12}
-                                className="text-primary"
-                            />
+                            <Plus size={12} className="text-primary" />
                             {p.firstName} {p.lastName}
                             <Badge
                                 variant="outline"

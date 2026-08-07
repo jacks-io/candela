@@ -7,16 +7,6 @@ config({ path: [".env.local", ".env"] })
 
 const db = drizzle(process.env.DATABASE_URL!)
 
-const MARRIAGE_STATUSES = [
-    "single",
-    "married_catholic",
-    "married_civil",
-    "divorced",
-    "widowed",
-    "annulled",
-    "convalidation_needed",
-] as const
-
 async function seedRequirements() {
     console.log("Seeding marriage status & requirements checklist data...")
 
@@ -30,12 +20,12 @@ async function seedRequirements() {
 
         // Assign marriage status — weighted toward common statuses
         const marriageWeights = [
-            "single",            // 0, 7, 14
-            "married_catholic",  // 1, 8, 15
-            "married_civil",     // 2, 9, 16
-            "single",            // 3, 10, 17
-            "divorced",          // 4, 11
-            "widowed",           // 5, 12
+            "single", // 0, 7, 14
+            "married_catholic", // 1, 8, 15
+            "married_civil", // 2, 9, 16
+            "single", // 3, 10, 17
+            "divorced", // 4, 11
+            "widowed", // 5, 12
             "convalidation_needed", // 6, 13
         ] as const
         const marriageStatus = marriageWeights[i % marriageWeights.length]
@@ -62,9 +52,7 @@ async function seedRequirements() {
     }
 
     // Update sacrament records — set proof_provided for ~60% of baptism records
-    const baptismRecords = await db
-        .select()
-        .from(sacramentsReceived)
+    const baptismRecords = await db.select().from(sacramentsReceived)
     console.log(`\nFound ${baptismRecords.length} sacrament records`)
 
     for (let i = 0; i < baptismRecords.length; i++) {

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
-import { generateLiturgicalMap } from "@/lib/liturgical"
 import type { LiturgicalDay } from "@/lib/liturgical"
+import { generateLiturgicalMap } from "@/lib/liturgical"
 
 export function useLiturgicalCalendar(year: number) {
     return useQuery<Map<string, LiturgicalDay[]>>({

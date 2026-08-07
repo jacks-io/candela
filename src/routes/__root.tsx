@@ -52,7 +52,8 @@ function RootComponent() {
     const matches = useMatches()
     const currentPath = matches[matches.length - 1]?.fullPath ?? "/"
     const isKiosk = currentPath.startsWith("/kiosk")
-    const isFullscreen = currentPath.startsWith("/login") || currentPath.startsWith("/auth")
+    const isFullscreen =
+        currentPath.startsWith("/login") || currentPath.startsWith("/auth")
 
     return (
         <ThemeProvider>
@@ -96,9 +97,7 @@ function ContentShell({ children }: { children: React.ReactNode }) {
                     :root { --sidebar-pl: 0px; }
                 }
             `}</style>
-            <div className="content-panel bg-textured">
-                {children}
-            </div>
+            <div className="content-panel bg-textured">{children}</div>
         </div>
     )
 }

@@ -89,7 +89,10 @@ export function SessionCalendarCell({
 
             {/* Easter Vigil — OCIA milestone */}
             {isEasterVigil && isCurrentMonth && (
-                <div className="mt-auto flex w-full items-center gap-1 pt-0.5" title="Easter Vigil — Baptism &amp; Reception into the Church">
+                <div
+                    className="mt-auto flex w-full items-center gap-1 pt-0.5"
+                    title="Easter Vigil — Baptism &amp; Reception into the Church"
+                >
                     <Church size={12} className="shrink-0 text-amber-500" />
                     <span className="hidden sm:block truncate text-[10px] font-semibold leading-none text-amber-600 dark:text-amber-400">
                         OCIA Rites

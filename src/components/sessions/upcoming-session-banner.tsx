@@ -25,9 +25,7 @@ export function UpcomingSessionBanner({
     const absent = records.filter((a) => a.status === "absent").length
     const excused = records.filter((a) => a.status === "excused").length
     const attendanceRate =
-        records.length > 0
-            ? Math.round((present / records.length) * 100)
-            : null
+        records.length > 0 ? Math.round((present / records.length) * 100) : null
     const isToday = daysUntil === 0
 
     return (
@@ -78,14 +76,13 @@ export function UpcomingSessionBanner({
                                 className="mt-0.5 text-sm text-muted-foreground"
                                 style={{ fontFamily: "var(--font-heading)" }}
                             >
-                                {parseLocalDate(session.date).toLocaleDateString(
-                                    undefined,
-                                    {
-                                        weekday: "long",
-                                        month: "long",
-                                        day: "numeric",
-                                    },
-                                )}
+                                {parseLocalDate(
+                                    session.date,
+                                ).toLocaleDateString(undefined, {
+                                    weekday: "long",
+                                    month: "long",
+                                    day: "numeric",
+                                })}
                                 {session.catechist &&
                                     ` · ${session.catechist.fullName}`}
                             </p>
