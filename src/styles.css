@@ -531,3 +531,52 @@ button.card-elevated:hover,
 .hover-dot {
   animation: dot-pop 0.2s var(--ease-spring) both;
 }
+
+/* ──────────────────────────────────────────────
+   Accessibility primitives — BACKLOG A11Y-4, A11Y-7, DEAD-4
+   ────────────────────────────────────────────── */
+
+/* A11Y-4 — a visible focus ring everywhere. ~40 hand-rolled buttons had no
+   focus style at all, which left the sidebar keyboard-invisible. Scoped to
+   :focus-visible so it appears for keyboard users, not on mouse clicks. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm, 0.375rem);
+}
+
+/* DEAD-4 — `animate-shake` is used on the kiosk PIN error state
+   (routes/kiosk/$sessionId.tsx) but was never defined here or in
+   tw-animate-css, so the error feedback was silently inert. */
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%      { transform: translateX(-6px); }
+    40%      { transform: translateX(6px); }
+    60%      { transform: translateX(-4px); }
+    80%      { transform: translateX(4px); }
+}
+.animate-shake {
+    animation: shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* A11Y-7 — honour prefers-reduced-motion. This app runs an unattended public
+   kiosk, so motion must be suppressible.
+
+   Deliberate exception: .kiosk-countdown CONVEYS STATE (how long until the
+   screen resets). Removing it would remove information, not decoration, so it
+   is slowed rather than disabled. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .kiosk-countdown {
+        animation-duration: var(--kiosk-countdown-duration, 10s) !important;
+        animation-iteration-count: 1 !important;
+    }
+}
