@@ -20,7 +20,7 @@ import {
     X,
     XCircle,
 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { AddressAutocomplete } from "@/components/address-autocomplete"
 import { RecordMetadata } from "@/components/record-metadata"
 import { Badge } from "@/components/ui/badge"
@@ -372,6 +372,9 @@ function ProfileTab({
     const updateParticipant = useUpdateParticipant()
     const updateSacrament = useUpdateSacrament()
 
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     // ── Contact editing state ──
     const [editingContact, setEditingContact] = useState(false)
     const [cFirst, setCFirst] = useState("")
@@ -510,10 +513,14 @@ function ProfileTab({
                         <div className="space-y-3 animate-fade-up">
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-first`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         First Name
                                     </label>
                                     <input
+                                        id={`${fid}-first`}
                                         type="text"
                                         value={cFirst}
                                         onChange={(e) =>
@@ -523,10 +530,14 @@ function ProfileTab({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-last`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Last Name
                                     </label>
                                     <input
+                                        id={`${fid}-last`}
                                         type="text"
                                         value={cLast}
                                         onChange={(e) =>
@@ -538,10 +549,14 @@ function ProfileTab({
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-email`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Email
                                     </label>
                                     <input
+                                        id={`${fid}-email`}
                                         type="email"
                                         value={cEmail}
                                         onChange={(e) =>
@@ -551,10 +566,14 @@ function ProfileTab({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-phone`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Phone
                                     </label>
                                     <input
+                                        id={`${fid}-phone`}
                                         type="tel"
                                         value={cPhone}
                                         onChange={(e) =>
@@ -565,10 +584,14 @@ function ProfileTab({
                                 </div>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-address`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Address
                                 </label>
                                 <AddressAutocomplete
+                                    id={`${fid}-address`}
                                     value={cAddress}
                                     onChange={setCAddress}
                                     onSelect={(parsed) => {
@@ -581,10 +604,14 @@ function ProfileTab({
                             </div>
                             <div className="grid grid-cols-3 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-city`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         City
                                     </label>
                                     <input
+                                        id={`${fid}-city`}
                                         type="text"
                                         value={cCity}
                                         onChange={(e) =>
@@ -594,10 +621,14 @@ function ProfileTab({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-state`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         State
                                     </label>
                                     <input
+                                        id={`${fid}-state`}
                                         type="text"
                                         value={cState}
                                         onChange={(e) =>
@@ -607,10 +638,14 @@ function ProfileTab({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-zip`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         ZIP
                                     </label>
                                     <input
+                                        id={`${fid}-zip`}
                                         type="text"
                                         value={cZip}
                                         onChange={(e) =>
@@ -621,10 +656,17 @@ function ProfileTab({
                                 </div>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-dob`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Date of Birth
                                 </label>
-                                <DatePicker value={cDob} onChange={setCDob} />
+                                <DatePicker
+                                    id={`${fid}-dob`}
+                                    value={cDob}
+                                    onChange={setCDob}
+                                />
                             </div>
                             <div className="flex justify-end gap-2 pt-1">
                                 <button
@@ -714,7 +756,10 @@ function ProfileTab({
                     {editingOcia ? (
                         <div className="space-y-3 animate-fade-up">
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-status`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Status
                                 </label>
                                 <Select
@@ -723,7 +768,10 @@ function ProfileTab({
                                         setOStatus(v as Participant["status"])
                                     }
                                 >
-                                    <SelectTrigger className="w-full rounded-lg capitalize">
+                                    <SelectTrigger
+                                        id={`${fid}-status`}
+                                        className="w-full rounded-lg capitalize"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -742,7 +790,10 @@ function ProfileTab({
                                 </Select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-type`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Type
                                 </label>
                                 <Select
@@ -751,7 +802,10 @@ function ProfileTab({
                                         setOType(v as Participant["type"])
                                     }
                                 >
-                                    <SelectTrigger className="w-full rounded-lg">
+                                    <SelectTrigger
+                                        id={`${fid}-type`}
+                                        className="w-full rounded-lg"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -764,10 +818,14 @@ function ProfileTab({
                                 </Select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-denomination`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Denomination of Origin
                                 </label>
                                 <input
+                                    id={`${fid}-denomination`}
                                     type="text"
                                     value={oDenomination}
                                     onChange={(e) =>
@@ -778,7 +836,10 @@ function ProfileTab({
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-marriage`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Marriage Status
                                 </label>
                                 <Select
@@ -793,7 +854,10 @@ function ProfileTab({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className="w-full rounded-lg">
+                                    <SelectTrigger
+                                        id={`${fid}-marriage`}
+                                        className="w-full rounded-lg"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -809,7 +873,10 @@ function ProfileTab({
                                 </Select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-sponsor`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Sponsor
                                 </label>
                                 <Select
@@ -820,7 +887,10 @@ function ProfileTab({
                                         )
                                     }
                                 >
-                                    <SelectTrigger className="w-full rounded-lg">
+                                    <SelectTrigger
+                                        id={`${fid}-sponsor`}
+                                        className="w-full rounded-lg"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1203,6 +1273,9 @@ function JourneyTab({
     const { data: stages } = useStages()
     const recordTransition = useRecordTransition()
 
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const [showForm, setShowForm] = useState(false)
     const [toStageId, setToStageId] = useState("")
     const [date, setDate] = useState(() =>
@@ -1299,14 +1372,20 @@ function JourneyTab({
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-stage`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         New Stage
                                     </label>
                                     <Select
                                         value={toStageId || undefined}
                                         onValueChange={setToStageId}
                                     >
-                                        <SelectTrigger className="w-full rounded-lg">
+                                        <SelectTrigger
+                                            id={`${fid}-stage`}
+                                            className="w-full rounded-lg"
+                                        >
                                             <SelectValue placeholder="Select a stage..." />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1323,17 +1402,24 @@ function JourneyTab({
                                     </Select>
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-date`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         Date
                                     </label>
                                     <DatePicker
+                                        id={`${fid}-date`}
                                         value={date}
                                         onChange={setDate}
                                     />
                                 </div>
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor={`${fid}-rite`}
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Rite{" "}
                                     <span className="font-normal text-muted-foreground">
                                         (optional)
@@ -1345,7 +1431,10 @@ function JourneyTab({
                                         setRiteName(v === "__none__" ? "" : v)
                                     }
                                 >
-                                    <SelectTrigger className="w-full rounded-lg">
+                                    <SelectTrigger
+                                        id={`${fid}-rite`}
+                                        className="w-full rounded-lg"
+                                    >
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1376,13 +1465,17 @@ function JourneyTab({
                                 )}
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor={`${fid}-notes`}
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Notes{" "}
                                     <span className="font-normal text-muted-foreground">
                                         (optional)
                                     </span>
                                 </label>
                                 <textarea
+                                    id={`${fid}-notes`}
                                     rows={2}
                                     value={notes}
                                     onChange={(e) => setNotes(e.target.value)}
@@ -1570,6 +1663,10 @@ function SacramentsTab({
 }) {
     const { user } = useAuth()
     const createSacrament = useCreateSacrament()
+
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const [showAdd, setShowAdd] = useState(false)
     const [addType, setAddType] =
         useState<SacramentReceived["sacramentType"]>("baptism")
@@ -1652,7 +1749,10 @@ function SacramentsTab({
                         <div className="space-y-3">
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-sacrament`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         Sacrament
                                     </label>
                                     <Select
@@ -1663,7 +1763,10 @@ function SacramentsTab({
                                             )
                                         }
                                     >
-                                        <SelectTrigger className="w-full rounded-lg capitalize">
+                                        <SelectTrigger
+                                            id={`${fid}-sacrament`}
+                                            className="w-full rounded-lg capitalize"
+                                        >
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -1680,10 +1783,14 @@ function SacramentsTab({
                                     </Select>
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-date`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         Date Received
                                     </label>
                                     <DatePicker
+                                        id={`${fid}-date`}
                                         value={addDate}
                                         onChange={setAddDate}
                                     />
@@ -1691,10 +1798,14 @@ function SacramentsTab({
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-location`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         Location
                                     </label>
                                     <input
+                                        id={`${fid}-location`}
                                         type="text"
                                         value={addLocation}
                                         onChange={(e) =>
@@ -1705,10 +1816,14 @@ function SacramentsTab({
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-sm font-medium">
+                                    <label
+                                        htmlFor={`${fid}-minister`}
+                                        className="mb-1 block text-sm font-medium"
+                                    >
                                         Minister
                                     </label>
                                     <input
+                                        id={`${fid}-minister`}
                                         type="text"
                                         value={addMinister}
                                         onChange={(e) =>
@@ -1720,13 +1835,17 @@ function SacramentsTab({
                                 </div>
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium">
+                                <label
+                                    htmlFor={`${fid}-notes`}
+                                    className="mb-1 block text-sm font-medium"
+                                >
                                     Notes{" "}
                                     <span className="font-normal text-muted-foreground">
                                         (optional)
                                     </span>
                                 </label>
                                 <textarea
+                                    id={`${fid}-notes`}
                                     rows={2}
                                     value={addNotes}
                                     onChange={(e) =>
@@ -1736,10 +1855,14 @@ function SacramentsTab({
                                 />
                             </div>
                             <div className="flex items-center justify-between">
-                                <label className="text-sm font-medium">
+                                <label
+                                    htmlFor={`${fid}-proof`}
+                                    className="text-sm font-medium"
+                                >
                                     Proof on file
                                 </label>
                                 <Switch
+                                    id={`${fid}-proof`}
                                     checked={addProof}
                                     onCheckedChange={setAddProof}
                                 />
@@ -1830,6 +1953,9 @@ function SacramentRow({
     const updateSacrament = useUpdateSacrament()
     const deleteSacrament = useDeleteSacrament()
 
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const [editing, setEditing] = useState(false)
     const [showDelete, setShowDelete] = useState(false)
     const [editType, setEditType] = useState(sacrament.sacramentType)
@@ -1876,7 +2002,10 @@ function SacramentRow({
                 <div className="space-y-3">
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="mb-1 block text-sm font-medium">
+                            <label
+                                htmlFor={`${fid}-sacrament`}
+                                className="mb-1 block text-sm font-medium"
+                            >
                                 Sacrament
                             </label>
                             <Select
@@ -1887,7 +2016,10 @@ function SacramentRow({
                                     )
                                 }
                             >
-                                <SelectTrigger className="w-full rounded-lg capitalize">
+                                <SelectTrigger
+                                    id={`${fid}-sacrament`}
+                                    className="w-full rounded-lg capitalize"
+                                >
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1904,10 +2036,14 @@ function SacramentRow({
                             </Select>
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium">
+                            <label
+                                htmlFor={`${fid}-date`}
+                                className="mb-1 block text-sm font-medium"
+                            >
                                 Date
                             </label>
                             <DatePicker
+                                id={`${fid}-date`}
                                 value={editDate}
                                 onChange={setEditDate}
                             />
@@ -1915,10 +2051,14 @@ function SacramentRow({
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="mb-1 block text-sm font-medium">
+                            <label
+                                htmlFor={`${fid}-location`}
+                                className="mb-1 block text-sm font-medium"
+                            >
                                 Location
                             </label>
                             <input
+                                id={`${fid}-location`}
                                 type="text"
                                 value={editLocation}
                                 onChange={(e) =>
@@ -1928,10 +2068,14 @@ function SacramentRow({
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium">
+                            <label
+                                htmlFor={`${fid}-minister`}
+                                className="mb-1 block text-sm font-medium"
+                            >
                                 Minister
                             </label>
                             <input
+                                id={`${fid}-minister`}
                                 type="text"
                                 value={editMinister}
                                 onChange={(e) =>
@@ -1942,10 +2086,14 @@ function SacramentRow({
                         </div>
                     </div>
                     <div>
-                        <label className="mb-1 block text-sm font-medium">
+                        <label
+                            htmlFor={`${fid}-notes`}
+                            className="mb-1 block text-sm font-medium"
+                        >
                             Notes
                         </label>
                         <textarea
+                            id={`${fid}-notes`}
                             rows={2}
                             value={editNotes}
                             onChange={(e) => setEditNotes(e.target.value)}
@@ -1953,10 +2101,14 @@ function SacramentRow({
                         />
                     </div>
                     <div className="flex items-center justify-between">
-                        <label className="text-sm font-medium">
+                        <label
+                            htmlFor={`${fid}-proof`}
+                            className="text-sm font-medium"
+                        >
                             Proof on file
                         </label>
                         <Switch
+                            id={`${fid}-proof`}
                             checked={editProof}
                             onCheckedChange={setEditProof}
                         />

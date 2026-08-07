@@ -1,5 +1,6 @@
 import { useForm } from "@tanstack/react-form"
 import { Loader2 } from "lucide-react"
+import { useId } from "react"
 import { DatePicker } from "@/components/ui/date-picker"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useCreateSession } from "@/hooks/use-sessions"
@@ -17,6 +18,10 @@ export function CreateSessionForm({
 }) {
     const createSession = useCreateSession()
     const { user } = useAuth()
+
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
 
@@ -58,10 +63,14 @@ export function CreateSessionForm({
             >
                 {(field) => (
                     <div>
-                        <label className="mb-1 block text-sm font-medium">
+                        <label
+                            htmlFor={`${fid}-date`}
+                            className="mb-1 block text-sm font-medium"
+                        >
                             Date *
                         </label>
                         <DatePicker
+                            id={`${fid}-date`}
                             value={field.state.value}
                             onChange={(v) => field.handleChange(v)}
                         />
@@ -83,10 +92,14 @@ export function CreateSessionForm({
             >
                 {(field) => (
                     <div>
-                        <label className="mb-1 block text-sm font-medium">
+                        <label
+                            htmlFor={`${fid}-topic`}
+                            className="mb-1 block text-sm font-medium"
+                        >
                             Topic *
                         </label>
                         <input
+                            id={`${fid}-topic`}
                             type="text"
                             placeholder="e.g., Introduction to the Creed"
                             value={field.state.value}
@@ -106,10 +119,14 @@ export function CreateSessionForm({
             <form.Field name="notes">
                 {(field) => (
                     <div>
-                        <label className="mb-1 block text-sm font-medium">
+                        <label
+                            htmlFor={`${fid}-notes`}
+                            className="mb-1 block text-sm font-medium"
+                        >
                             Notes
                         </label>
                         <textarea
+                            id={`${fid}-notes`}
                             rows={3}
                             value={field.state.value}
                             onChange={(e) => field.handleChange(e.target.value)}

@@ -12,7 +12,7 @@ import {
     Users,
     X,
 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { RecordMetadata } from "@/components/record-metadata"
 import { Badge } from "@/components/ui/badge"
 import { Switch } from "@/components/ui/switch"
@@ -63,6 +63,9 @@ function SponsorDetail() {
     const { data: assignedParticipants = [] } = useParticipantsBySponsor(id)
     const updateSponsor = useUpdateSponsor()
     const deleteSponsor = useDeleteSponsor()
+
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
 
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
     const [showAssign, setShowAssign] = useState(false)
@@ -276,10 +279,14 @@ function SponsorDetail() {
                         <div className="space-y-3 animate-fade-up">
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-first`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         First Name
                                     </label>
                                     <input
+                                        id={`${fid}-first`}
                                         type="text"
                                         value={cFirst}
                                         onChange={(e) =>
@@ -289,10 +296,14 @@ function SponsorDetail() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-last`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Last Name
                                     </label>
                                     <input
+                                        id={`${fid}-last`}
                                         type="text"
                                         value={cLast}
                                         onChange={(e) =>
@@ -304,10 +315,14 @@ function SponsorDetail() {
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-email`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Email
                                     </label>
                                     <input
+                                        id={`${fid}-email`}
                                         type="email"
                                         value={cEmail}
                                         onChange={(e) =>
@@ -317,10 +332,14 @@ function SponsorDetail() {
                                     />
                                 </div>
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-phone`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Phone
                                     </label>
                                     <input
+                                        id={`${fid}-phone`}
                                         type="tel"
                                         value={cPhone}
                                         onChange={(e) =>
@@ -404,10 +423,14 @@ function SponsorDetail() {
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                <label
+                                    htmlFor={`${fid}-notes`}
+                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                >
                                     Notes
                                 </label>
                                 <textarea
+                                    id={`${fid}-notes`}
                                     rows={3}
                                     value={dNotes}
                                     onChange={(e) => setDNotes(e.target.value)}

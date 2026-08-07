@@ -11,12 +11,22 @@ import {
 import { cn } from "#/lib/utils"
 
 interface DatePickerProps {
+    /**
+     * Binds a `<label htmlFor>` to the trigger. `button` is a labelable
+     * element, so the association is valid and the label becomes a hit target.
+     */
+    id?: string
     value: string
     onChange: (value: string) => void
     className?: string
 }
 
-export function DatePicker({ value, onChange, className }: DatePickerProps) {
+export function DatePicker({
+    id,
+    value,
+    onChange,
+    className,
+}: DatePickerProps) {
     const [open, setOpen] = useState(false)
 
     const selected = value ? parse(value, "yyyy-MM-dd", new Date()) : undefined
@@ -25,6 +35,7 @@ export function DatePicker({ value, onChange, className }: DatePickerProps) {
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <Button
+                    id={id}
                     variant="outline"
                     className={cn(
                         "w-full justify-start text-left font-normal",

@@ -13,6 +13,8 @@ interface Suggestion {
 }
 
 interface AddressAutocompleteProps {
+    /** Binds a `<label htmlFor>` to the underlying text input. */
+    id?: string
     value: string
     onChange: (value: string) => void
     onSelect: (parsed: ParsedAddress) => void
@@ -22,6 +24,7 @@ interface AddressAutocompleteProps {
 }
 
 export function AddressAutocomplete({
+    id,
     value,
     onChange,
     onSelect,
@@ -192,6 +195,7 @@ export function AddressAutocomplete({
     return (
         <div ref={containerRef} className="relative">
             <input
+                id={id}
                 type="text"
                 value={value}
                 onChange={(e) => handleChange(e.target.value)}

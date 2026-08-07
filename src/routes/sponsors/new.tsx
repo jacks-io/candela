@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Heart, Loader2, User, UserPlus } from "lucide-react"
+import { useId } from "react"
 import { Switch } from "@/components/ui/switch"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useCreateSponsor } from "@/hooks/use-sponsors"
@@ -17,6 +18,10 @@ function NewSponsor() {
     const navigate = useNavigate()
     const createSponsor = useCreateSponsor()
     const { user } = useAuth()
+
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
 
@@ -113,10 +118,14 @@ function NewSponsor() {
                             >
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-firstName`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             First Name *
                                         </label>
                                         <input
+                                            id={`${fid}-firstName`}
                                             type="text"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -146,10 +155,14 @@ function NewSponsor() {
                             >
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-lastName`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Last Name *
                                         </label>
                                         <input
+                                            id={`${fid}-lastName`}
                                             type="text"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -174,10 +187,14 @@ function NewSponsor() {
                             <form.Field name="email">
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-email`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Email
                                         </label>
                                         <input
+                                            id={`${fid}-email`}
                                             type="email"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -193,10 +210,14 @@ function NewSponsor() {
                             <form.Field name="phone">
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-phone`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Phone
                                         </label>
                                         <input
+                                            id={`${fid}-phone`}
                                             type="tel"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -235,10 +256,14 @@ function NewSponsor() {
                         <form.Field name="notes">
                             {(field) => (
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-notes`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Notes
                                     </label>
                                     <textarea
+                                        id={`${fid}-notes`}
                                         rows={2}
                                         placeholder="Background, availability, special skills..."
                                         value={field.state.value}

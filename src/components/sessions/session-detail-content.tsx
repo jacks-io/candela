@@ -1,5 +1,5 @@
 import { Download, Loader2, Save, Users, X } from "lucide-react"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { RecordMetadata } from "@/components/record-metadata"
 import { Badge } from "@/components/ui/badge"
 import { DatePicker } from "@/components/ui/date-picker"
@@ -333,6 +333,9 @@ function DetailsTab({
 }) {
     const updateSession = useUpdateSession()
 
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const [topic, setTopic] = useState(session.topic)
     const [date, setDate] = useState(session.date)
     const [notes, setNotes] = useState(session.notes ?? "")
@@ -373,8 +376,14 @@ function DetailsTab({
     return (
         <div className="space-y-4">
             <div>
-                <label className="mb-1 block text-sm font-medium">Topic</label>
+                <label
+                    htmlFor={`${fid}-topic`}
+                    className="mb-1 block text-sm font-medium"
+                >
+                    Topic
+                </label>
                 <input
+                    id={`${fid}-topic`}
                     type="text"
                     value={topic}
                     onChange={(e) => setTopic(e.target.value)}
@@ -382,12 +391,27 @@ function DetailsTab({
                 />
             </div>
             <div>
-                <label className="mb-1 block text-sm font-medium">Date</label>
-                <DatePicker value={date} onChange={setDate} />
+                <label
+                    htmlFor={`${fid}-date`}
+                    className="mb-1 block text-sm font-medium"
+                >
+                    Date
+                </label>
+                <DatePicker
+                    id={`${fid}-date`}
+                    value={date}
+                    onChange={setDate}
+                />
             </div>
             <div>
-                <label className="mb-1 block text-sm font-medium">Notes</label>
+                <label
+                    htmlFor={`${fid}-notes`}
+                    className="mb-1 block text-sm font-medium"
+                >
+                    Notes
+                </label>
                 <textarea
+                    id={`${fid}-notes`}
                     rows={4}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}

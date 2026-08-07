@@ -1,6 +1,7 @@
 import { useForm } from "@tanstack/react-form"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Church, Heart, Loader2, User, UserPlus } from "lucide-react"
+import { useId } from "react"
 import { AddressAutocomplete } from "@/components/address-autocomplete"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Disclosure } from "@/components/ui/disclosure"
@@ -39,6 +40,10 @@ function NewParticipant() {
     const { data: stages } = useStages()
     const { data: cohorts } = useCohorts()
     const { user } = useAuth()
+
+    // Label association ids (BACKLOG A11Y-2)
+    const fid = useId()
+
     const activeCohortObj = cohorts?.find((c) => c.isActive)
     const activeCohort = activeCohortObj?.name ?? ""
     const { data: sponsors } = useSponsors(activeCohortObj?.id)
@@ -164,10 +169,14 @@ function NewParticipant() {
                             >
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-firstName`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             First Name *
                                         </label>
                                         <input
+                                            id={`${fid}-firstName`}
                                             type="text"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -197,10 +206,14 @@ function NewParticipant() {
                             >
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-lastName`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Last Name *
                                         </label>
                                         <input
+                                            id={`${fid}-lastName`}
                                             type="text"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -225,10 +238,14 @@ function NewParticipant() {
                             <form.Field name="email">
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-email`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Email
                                         </label>
                                         <input
+                                            id={`${fid}-email`}
                                             type="email"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -244,10 +261,14 @@ function NewParticipant() {
                             <form.Field name="phone">
                                 {(field) => (
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                        <label
+                                            htmlFor={`${fid}-phone`}
+                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                        >
                                             Phone
                                         </label>
                                         <input
+                                            id={`${fid}-phone`}
                                             type="tel"
                                             value={field.state.value}
                                             onChange={(e) =>
@@ -286,12 +307,16 @@ function NewParticipant() {
                                 >
                                     <div className="space-y-3">
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                            <label
+                                                htmlFor={`${fid}-address`}
+                                                className="mb-1 block text-xs font-medium text-muted-foreground"
+                                            >
                                                 Address
                                             </label>
                                             <form.Field name="address">
                                                 {(field) => (
                                                     <AddressAutocomplete
+                                                        id={`${fid}-address`}
                                                         value={
                                                             field.state.value
                                                         }
@@ -327,10 +352,14 @@ function NewParticipant() {
                                             <form.Field name="city">
                                                 {(field) => (
                                                     <div>
-                                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                        <label
+                                                            htmlFor={`${fid}-city`}
+                                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                        >
                                                             City
                                                         </label>
                                                         <input
+                                                            id={`${fid}-city`}
                                                             type="text"
                                                             value={
                                                                 field.state
@@ -352,10 +381,14 @@ function NewParticipant() {
                                             <form.Field name="state">
                                                 {(field) => (
                                                     <div>
-                                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                        <label
+                                                            htmlFor={`${fid}-state`}
+                                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                        >
                                                             State
                                                         </label>
                                                         <input
+                                                            id={`${fid}-state`}
                                                             type="text"
                                                             value={
                                                                 field.state
@@ -377,10 +410,14 @@ function NewParticipant() {
                                             <form.Field name="zip">
                                                 {(field) => (
                                                     <div>
-                                                        <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                        <label
+                                                            htmlFor={`${fid}-zip`}
+                                                            className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                        >
                                                             ZIP
                                                         </label>
                                                         <input
+                                                            id={`${fid}-zip`}
                                                             type="text"
                                                             value={
                                                                 field.state
@@ -404,10 +441,14 @@ function NewParticipant() {
                                         <form.Field name="dateOfBirth">
                                             {(field) => (
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                    <label
+                                                        htmlFor={`${fid}-dateOfBirth`}
+                                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                    >
                                                         Date of Birth
                                                     </label>
                                                     <DatePicker
+                                                        id={`${fid}-dateOfBirth`}
                                                         value={
                                                             field.state.value
                                                         }
@@ -437,7 +478,10 @@ function NewParticipant() {
                         <form.Field name="type">
                             {(field) => (
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-type`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Type *
                                     </label>
                                     <Select
@@ -452,7 +496,10 @@ function NewParticipant() {
                                             )
                                         }}
                                     >
-                                        <SelectTrigger className="w-full rounded-lg">
+                                        <SelectTrigger
+                                            id={`${fid}-type`}
+                                            className="w-full rounded-lg"
+                                        >
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
@@ -473,10 +520,14 @@ function NewParticipant() {
                                     <form.Field name="denominationOfOrigin">
                                         {(field) => (
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                <label
+                                                    htmlFor={`${fid}-denomination`}
+                                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                >
                                                     Denomination of Origin
                                                 </label>
                                                 <input
+                                                    id={`${fid}-denomination`}
                                                     type="text"
                                                     placeholder="e.g., Baptist, Lutheran"
                                                     value={field.state.value}
@@ -506,7 +557,10 @@ function NewParticipant() {
                                     <form.Field name="currentStageId">
                                         {(field) => (
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                <label
+                                                    htmlFor={`${fid}-startingStage`}
+                                                    className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                >
                                                     Starting Stage
                                                 </label>
                                                 <Select
@@ -522,7 +576,10 @@ function NewParticipant() {
                                                         )
                                                     }
                                                 >
-                                                    <SelectTrigger className="w-full rounded-lg">
+                                                    <SelectTrigger
+                                                        id={`${fid}-startingStage`}
+                                                        className="w-full rounded-lg"
+                                                    >
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
@@ -571,7 +628,10 @@ function NewParticipant() {
                                         <form.Field name="marriageStatus">
                                             {(field) => (
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                    <label
+                                                        htmlFor={`${fid}-marriageStatus`}
+                                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                    >
                                                         Marriage Status
                                                     </label>
                                                     <Select
@@ -587,7 +647,10 @@ function NewParticipant() {
                                                             )
                                                         }
                                                     >
-                                                        <SelectTrigger className="w-full rounded-lg">
+                                                        <SelectTrigger
+                                                            id={`${fid}-marriageStatus`}
+                                                            className="w-full rounded-lg"
+                                                        >
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -619,7 +682,10 @@ function NewParticipant() {
                                         <form.Field name="sponsorId">
                                             {(field) => (
                                                 <div>
-                                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                                    <label
+                                                        htmlFor={`${fid}-sponsorId`}
+                                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                                    >
                                                         Sponsor
                                                     </label>
                                                     <Select
@@ -635,7 +701,10 @@ function NewParticipant() {
                                                             )
                                                         }
                                                     >
-                                                        <SelectTrigger className="w-full rounded-lg">
+                                                        <SelectTrigger
+                                                            id={`${fid}-sponsorId`}
+                                                            className="w-full rounded-lg"
+                                                        >
                                                             <SelectValue />
                                                         </SelectTrigger>
                                                         <SelectContent>
@@ -677,10 +746,14 @@ function NewParticipant() {
                         <form.Field name="notes">
                             {(field) => (
                                 <div>
-                                    <label className="mb-1 block text-xs font-medium text-muted-foreground">
+                                    <label
+                                        htmlFor={`${fid}-notes`}
+                                        className="mb-1 block text-xs font-medium text-muted-foreground"
+                                    >
                                         Notes
                                     </label>
                                     <textarea
+                                        id={`${fid}-notes`}
                                         rows={2}
                                         placeholder="Initial observations, special circumstances..."
                                         value={field.state.value}
