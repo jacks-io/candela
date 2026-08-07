@@ -75,6 +75,33 @@ code {
 
   /* Easing */
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Narthex: the public layer ──────────────────────────────────────
+     docs/features/public-signup/ui.md §12. A public surface may add
+     scale, air and atmosphere; it may not add a colour, a typeface, an
+     easing curve or a shadow. Every value below is either an existing
+     token or a liturgical colour the app already renders. */
+  --narthex-ground: #FBFAF6;
+  --narthex-tooth: rgb(120 108 84 / 0.020);
+  --narthex-rule: rgb(184 150 12 / 0.18);
+
+  /* The day's liturgical colour, set per-request as an inline style on
+     `.narthex`. Gold — the parish's own colour — is the DECLARED default,
+     so a failed calendar lookup renders the parish, not a gap. */
+  --season-accent: #B8960C;
+  --season-accent-wash: rgb(184 150 12 / 0.07);
+
+  --glow-gold: 0 0 24px rgb(184 150 12 / 0.28);
+  --glow-gold-sm: 0 0 12px rgb(184 150 12 / 0.18);
+
+  --shadow-field-inset: inset 0 1px 2px rgb(0 0 0 / 0.035);
+  --focus-ring: 0 0 0 3px rgb(184 150 12 / 0.35);
+
+  --narthex-margin-w: 0rem;
+  --space-section: 3rem;
+  --space-group: 2rem;
+  --space-field: 1.25rem;
+  --space-label: 0.5rem;
 }
 
 .dark {
@@ -123,6 +150,20 @@ code {
   --shadow-md: 0 2px 4px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.16);
   --shadow-lg: 0 4px 8px rgba(0,0,0,0.12), 0 8px 24px rgba(0,0,0,0.2);
   --shadow-float: 0 8px 16px rgba(0,0,0,0.16), 0 16px 48px rgba(0,0,0,0.24);
+
+  /* Narthex (dark) — docs/features/public-signup/ui.md §12.2 */
+  --narthex-ground: #14140F;
+  --narthex-tooth: rgb(230 220 190 / 0.016);
+  --narthex-rule: rgb(184 150 12 / 0.26);
+
+  --season-accent: #B8960C;
+  --season-accent-wash: rgb(184 150 12 / 0.10);
+
+  --glow-gold: 0 0 28px rgb(184 150 12 / 0.20);
+  --glow-gold-sm: 0 0 14px rgb(184 150 12 / 0.14);
+
+  --shadow-field-inset: inset 0 1px 2px rgb(0 0 0 / 0.20);
+  --focus-ring: 0 0 0 3px rgb(184 150 12 / 0.45);
 }
 
 @theme inline {
@@ -182,6 +223,40 @@ code {
   /* Heading font */
   --font-heading: 'Cormorant Garamond', 'Georgia', serif;
   --font-body: 'Nunito', sans-serif;
+
+  /* ── Narthex registrations — docs/features/public-signup/ui.md §12 ──
+     Theme-invariant, following the deliberate --color-gold precedent. */
+
+  /* Paired foreground for gold fills. Replaces text-white on gold. */
+  --color-gold-foreground: #FFF9E6;
+
+  /* The liturgical hues. Muted ecclesial violet, NOT Tailwind violet-500 —
+     that is the SaaS purple the house rules ban. Liturgical red gets its own
+     token rather than aliasing --destructive: a liturgical colour must never
+     inherit error-state semantics. Green reuses --color-success and
+     White/Gold reuses --color-gold; neither is re-added. */
+  --color-lit-violet: #5B4B8A;
+  --color-lit-red: #A03535;
+  --color-lit-rose: #C08497;
+
+  --color-narthex-ground: var(--narthex-ground);
+  --color-season-accent: var(--season-accent);
+
+  /* Registered under the --shadow-* namespace so `shadow-glow-gold` is a real
+     utility. The raw variables are --glow-gold / --glow-gold-sm; naming them
+     --shadow-glow-gold in :root would make this self-referential and the .dark
+     override would never land. */
+  --shadow-glow-gold: var(--glow-gold);
+  --shadow-glow-gold-sm: var(--glow-gold-sm);
+
+  /* Sub-xs steps, so nothing needs arbitrary text-[10px]/text-[11px]. */
+  --text-3xs: 0.625rem;
+  --text-2xs: 0.6875rem;
+
+  /* The Narthex display ramp. Fluid, so it is tuned in one place. */
+  --text-lead: clamp(1.125rem, 1.02rem + 0.5vw, 1.375rem);
+  --text-section: clamp(1.5rem, 1.35rem + 0.75vw, 2rem);
+  --text-display: clamp(2.75rem, 1.9rem + 4.2vw, 4.5rem);
 }
 
 @layer base {
@@ -292,6 +367,343 @@ button.card-elevated:hover,
     radial-gradient(ellipse 60% 40% at 15% 20%, rgba(184,150,12,0.06), transparent 70%),
     radial-gradient(ellipse 50% 50% at 85% 70%, rgba(90,122,74,0.04), transparent 70%),
     radial-gradient(ellipse 40% 30% at 50% 90%, rgba(74,106,138,0.035), transparent 60%);
+}
+
+/* ──────────────────────────────────────────────
+   The Narthex — the public layer
+   docs/features/public-signup/ui.md §1–3, §6–11
+
+   The narthex is the vestibule of a church: the threshold room between the
+   street and the nave. Recognisably the same building, and not the nave.
+
+   It exists by structural necessity, not preference. `html` and `body` are
+   overflow:hidden above, and the application's only scroll container is
+   `.content-panel` — which the public tree never mounts, because it renders
+   outside Header/ContentShell entirely. `.narthex` therefore owns its own
+   scroll. 100dvh, not 100vh: mobile Safari's toolbar collapse is the exact
+   failure a public page gets judged on.
+   ────────────────────────────────────────────── */
+
+.narthex {
+  position: relative;
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background-color: var(--narthex-ground);
+  color: var(--foreground);
+}
+
+@media (min-width: 640px) {
+  .narthex {
+    --narthex-margin-w: 2.5rem;
+    --space-section: 4.5rem;
+    --space-group: 2.5rem;
+    --space-field: 1.5rem;
+  }
+}
+@media (min-width: 1024px) {
+  .narthex {
+    --narthex-margin-w: 6rem;
+  }
+}
+
+/* Layer 1 — the vellum ground. Two soft pools plus a laid-paper tooth at ~2%
+   alpha on a 3px period, tilted 0.6deg so it never moirés with the text. It is
+   not visible as stripes; it is visible as the page not being flat. Zero bytes,
+   no images, no blur() — deliberately NOT the three blurred orbs on /login. */
+.narthex-ground {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: var(--narthex-ground);
+  background-image:
+    radial-gradient(ellipse 80% 46% at 50% -8%, var(--season-accent-wash), transparent 68%),
+    radial-gradient(ellipse 55% 40% at 88% 82%, rgb(90 122 74 / 0.028), transparent 70%),
+    repeating-linear-gradient(0.6deg,
+      var(--narthex-tooth) 0px, var(--narthex-tooth) 1px,
+      transparent 1px, transparent 3px);
+}
+
+/* Layer 4 — the clerestory band. Irregularly spaced slivers of the season's
+   colour behind the masthead, dissolved by a mask before they reach the
+   content. This is stained-glass light falling ON A WALL, not a window: the
+   94deg tilt and the uneven widths are what keep it from reading as a barcode. */
+.narthex-band {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 22rem;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 600ms ease-out;
+  background-image: repeating-linear-gradient(94deg,
+    transparent 0 38px,
+    color-mix(in oklab, var(--season-accent) 8%, transparent) 38px 52px,
+    transparent 52px 96px,
+    color-mix(in oklab, var(--season-accent) 5%, transparent) 96px 103px,
+    transparent 103px 171px);
+  mask-image: linear-gradient(to bottom, rgb(0 0 0 / .55) 0%, transparent 88%);
+}
+/* The page visibly settles as the seal lands. */
+.narthex-band[data-settled="true"] {
+  opacity: 0.35;
+}
+
+/* A 3px full-bleed seasonal thread, sticky so it survives the scroll. Felt,
+   not read. */
+.narthex-ribbon {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: 3px;
+  background: linear-gradient(90deg,
+    var(--season-accent) 0%,
+    color-mix(in oklab, var(--season-accent) 55%, transparent) 62%,
+    transparent 100%);
+}
+
+/* The three-track grid. 44rem is chosen for measure, not symmetry: at
+   --text-lead that is ~68 characters. */
+.narthex-column {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: var(--narthex-margin-w) minmax(0, 44rem);
+  justify-content: center;
+  column-gap: 0;
+  padding-inline: 1.25rem;
+}
+@media (min-width: 640px) {
+  .narthex-column { padding-inline: 2rem; }
+}
+@media (min-width: 1024px) {
+  .narthex-column { padding-inline: 2.5rem; }
+}
+
+.narthex-main {
+  grid-column: 2;
+  min-width: 0;
+}
+
+/* Layer 2 — the rule and the margin. One hairline, full column height, in a
+   dedicated margin track. Its top 12rem carries the season and fades to gold:
+   the season touches the edge and lets go. */
+.narthex-margin {
+  grid-column: 1;
+  position: relative;
+}
+.narthex-margin::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 1px;
+  background: linear-gradient(to bottom,
+    color-mix(in oklab, var(--season-accent) 35%, transparent) 0,
+    var(--narthex-rule) 12rem,
+    var(--narthex-rule) 100%);
+}
+
+/* Below sm the margin track collapses to zero, so the rule becomes a
+   horizontal seasonal line under the masthead instead. */
+.narthex-hrule {
+  height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(90deg,
+    var(--season-accent) 0%,
+    color-mix(in oklab, var(--season-accent) 30%, transparent) 70%,
+    transparent 100%);
+}
+
+/* Section eyebrows hang INTO the margin, outside the rule, the way a
+   manuscript's marginal glosses do. Only where there is a margin to hang in. */
+@media (min-width: 1024px) {
+  .narthex-hang {
+    position: absolute;
+    right: calc(100% + 1.75rem);
+    top: 0.55rem;
+    text-align: right;
+    white-space: nowrap;
+  }
+}
+
+/* Layer 3 — the versal. One paragraph only, and only at >=640px: a drop cap
+   over a two-line paragraph in a 375px column looks like a rendering bug. */
+@media (min-width: 640px) {
+  .narthex-lead::first-letter {
+    float: left;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    font-size: 4.2em;
+    line-height: 0.82;
+    padding: 0.06em 0.12em 0 0;
+    color: var(--color-gold);
+  }
+}
+
+/* A field is an INDENTATION PRESSED INTO THE PAGE, not a card lifted off it.
+   Everywhere else in the app surfaces rise (--shadow-md); here the ground is
+   the artefact. 3rem tall and 16px at every breakpoint — touch is the primary
+   case, so the input never shrinks to the app's h-9/md:text-sm. */
+.narthex-field {
+  height: 3rem;
+  padding-inline: 0.875rem;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--surface-1);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-field-inset);
+  transition:
+    box-shadow 0.18s var(--ease-spring),
+    border-color 0.18s var(--ease-spring);
+}
+.narthex-field-multiline {
+  height: auto;
+  min-height: 6.5rem;
+  padding-block: 0.75rem;
+}
+.narthex-field:hover {
+  border-color: color-mix(in oklab, var(--color-gold) 22%, var(--input));
+}
+.narthex-field:focus-visible {
+  border-color: var(--color-gold);
+  box-shadow: var(--shadow-field-inset), var(--focus-ring);
+}
+/* The invalid fill is a 3% tint, never a red block. */
+.narthex-field[aria-invalid="true"] {
+  border-color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 3%, var(--surface-1));
+}
+
+/* Radio and checkbox rows. Native controls on purpose: they are keyboard- and
+   screen-reader-correct out of the box, and `accent-color` is all the styling
+   a public form needs. 44px minimum target. */
+.narthex-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--shadow-field-inset);
+  cursor: pointer;
+  transition:
+    border-color 0.18s var(--ease-spring),
+    background-color 0.18s var(--ease-spring);
+}
+.narthex-choice:hover {
+  border-color: color-mix(in oklab, var(--color-gold) 22%, var(--input));
+}
+.narthex-choice:has(input:checked) {
+  border-color: var(--color-gold);
+  background: color-mix(in oklab, var(--color-gold) 5%, var(--surface-1));
+}
+.narthex-choice input {
+  accent-color: var(--color-gold);
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+
+/* The optional disclosure sits in a recessed panel — the margin rule again, at
+   section scale. */
+.narthex-disclosure {
+  background: var(--surface-2);
+  border-radius: var(--radius-card);
+  border-left: 2px solid rgb(184 150 12 / 0.25);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.04);
+  padding: 1rem 1.25rem 0.5rem;
+  transition: border-color 240ms var(--ease-spring);
+}
+.narthex-disclosure:focus-within {
+  border-left-color: rgb(184 150 12 / 0.45);
+}
+
+/* ── The seal ──────────────────────────────────────────────────────────
+   Not a green check in a circle. That is the universal reflex, and it is
+   literally what the kiosk already renders — repeating it would make the
+   parish's first public moment a copy of its own tablet.
+
+   A wax seal on a letter, carrying the parish's initial in Cormorant. That
+   is exactly the semantic of the moment: your note has been sealed and sent.
+   Unmistakably ecclesial, and zero clip-art. */
+.narthex-seal {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 28%,
+    color-mix(in oklab, var(--season-accent) 82%, white),
+    var(--season-accent) 72%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    inset 0 -2px 6px rgb(0 0 0 / 0.18),
+    inset 0 2px 4px rgb(255 255 255 / 0.14),
+    var(--shadow-md);
+  color: var(--color-gold-foreground);
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: 2.75rem;
+  line-height: 1;
+  animation: seal-press 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes seal-press {
+  from { transform: scale(0.4); opacity: 0; }
+  to   { transform: scale(1); opacity: 1; }
+}
+
+/* The ring fires ONCE. The kiosk's pulse ring loops infinite, and that is
+   precisely the animation the reduced-motion backlog item was written about. */
+.narthex-seal-ring {
+  position: absolute;
+  inset: -2px;
+  border-radius: 9999px;
+  border: 2px solid color-mix(in oklab, var(--season-accent) 60%, transparent);
+  pointer-events: none;
+  animation: seal-ring 700ms ease-out 240ms both;
+}
+
+@keyframes seal-ring {
+  from { transform: scale(0.9); opacity: 0.5; }
+  to   { transform: scale(1.9); opacity: 0; }
+}
+
+/* Atmosphere fades; it never moves. */
+@keyframes atmos-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+.animate-atmos-in {
+  animation: atmos-in 0.9s ease-out both;
+}
+
+/* The reveal cascade already stops at .stagger-5. */
+.stagger-6 { animation-delay: 0.3s; }
+.stagger-7 { animation-delay: 0.35s; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The global block above collapses every duration to 0.01ms, which lands
+     .animate-fade-up (fill-mode: both) at its final state — correct by
+     construction. The ring has no final state worth arriving at. */
+  .narthex-seal-ring { display: none; }
+  .narthex-band { transition: none; }
+}
+
+/* Forced-colors: the atmosphere must vanish cleanly, not smear. */
+@media (forced-colors: active) {
+  .narthex-ground,
+  .narthex-band,
+  .narthex-margin::before,
+  .narthex-hrule { display: none; }
+  .narthex-seal { background: none; box-shadow: none; border: 1px solid; }
 }
 
 /* Interactive row */

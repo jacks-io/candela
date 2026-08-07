@@ -14,7 +14,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParish } from "@/hooks/use-parish"
-import { useParticipants } from "@/hooks/use-participants"
+import { useParticipants, useUpdateParticipant } from "@/hooks/use-participants"
 import {
     useMarkAttendance,
     useSession,
@@ -43,6 +43,7 @@ type KioskScreen =
     | { type: "success"; participant: Participant }
     | { type: "walk-in" }
     | { type: "walk-in-success"; name: string }
+    | { type: "update-info"; participant: Participant }
     | { type: "pin-exit" }
 
 function KioskCheckIn() {
@@ -67,6 +68,7 @@ function KioskCheckIn() {
     const markAttendance = useMarkAttendance()
     const { data: stages } = useStages()
     const registerWalkIn = useRegisterWalkIn()
+    const updateParticipant = useUpdateParticipant()
 
     const inquiryStage = stages?.find((s) => s.sortOrder === 1)
     const activeCohort = sessionCohort ?? cohorts?.find((c) => c.isActive)
@@ -336,6 +338,53 @@ function KioskCheckIn() {
     }
 
     // ========================================================================
+    // Update Info Screen — a quick touchpoint for the participant to review
+    // and correct their own contact details before checking in.
+    //
+    // Contact details ONLY. The participant-type picker is hidden: `catechumen`
+    // means UNBAPTIZED, which is a canonical determination made from evidence
+    // by the director, never self-selected at a tablet (BACKLOG DOM-3).
+    //
+    // This screen previously collected edits and discarded every one of them
+    // while its button read "Save & Check In" (BACKLOG UX-4). It now persists
+    // before checking in, and surfaces a failure instead of claiming success.
+    // ========================================================================
+    if (screen.type === "update-info") {
+        const participant = screen.participant
+        return (
+            <WalkInScreen
+                title="Your details"
+                subtitle="Check these are right — we'll use them to stay in touch"
+                submitLabel="Save & Check In"
+                showType={false}
+                initialValues={{
+                    firstName: participant.firstName,
+                    lastName: participant.lastName,
+                    email: participant.email ?? "",
+                }}
+                isSubmitting={updateParticipant.isPending}
+                onRegister={async (firstName, lastName, email) => {
+                    // Throws on failure — WalkInScreen catches and shows the
+                    // error, and we never reach check-in.
+                    await updateParticipant.mutateAsync({
+                        id: participant.id,
+                        firstName,
+                        lastName,
+                        email: email.trim() ? email.trim() : null,
+                    })
+                    handleCheckIn({
+                        ...participant,
+                        firstName,
+                        lastName,
+                        email: email.trim() ? email.trim() : null,
+                    })
+                }}
+                onCancel={() => setScreen({ type: "confirm", participant })}
+            />
+        )
+    }
+
+    // ========================================================================
     // Confirm Screen
     // ========================================================================
     if (screen.type === "confirm") {
@@ -343,6 +392,12 @@ function KioskCheckIn() {
             <ConfirmScreen
                 participant={screen.participant}
                 onConfirm={() => handleCheckIn(screen.participant)}
+                onUpdateInfo={() =>
+                    setScreen({
+                        type: "update-info",
+                        participant: screen.participant,
+                    })
+                }
                 onCancel={() => setScreen({ type: "list" })}
             />
         )
@@ -830,10 +885,12 @@ function KioskCheckIn() {
 function ConfirmScreen({
     participant,
     onConfirm,
+    onUpdateInfo,
     onCancel,
 }: {
     participant: Participant
     onConfirm: () => void
+    onUpdateInfo: () => void
     onCancel: () => void
 }) {
     return (
@@ -883,6 +940,13 @@ function ConfirmScreen({
                         className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
                     >
                         Not Me
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onUpdateInfo}
+                        className="flex-1 rounded-2xl border-2 border-border px-4 py-4 text-lg font-medium text-muted-foreground hover:bg-accent active:scale-[0.97] transition-all"
+                    >
+                        Update Info
                     </button>
                 </div>
             </div>
@@ -992,6 +1056,7 @@ function WalkInScreen({
     title = "Welcome!",
     subtitle = "Tell us a little about yourself",
     submitLabel = "Register",
+    showType = true,
 }: {
     onRegister: (
         firstName: string,
@@ -1010,6 +1075,8 @@ function WalkInScreen({
     title?: string
     subtitle?: string
     submitLabel?: string
+    /** Show the participant-type picker. False when reviewing an existing record. */
+    showType?: boolean
 }) {
     const [firstName, setFirstName] = useState(initialValues?.firstName ?? "")
     const [lastName, setLastName] = useState(initialValues?.lastName ?? "")
@@ -1107,36 +1174,48 @@ function WalkInScreen({
                             className="w-full rounded-2xl border-2 border-input bg-background px-5 py-4 text-lg placeholder:text-muted-foreground/50 focus:border-gold focus:outline-none"
                         />
 
-                        {/* Registration type pills */}
-                        <div>
-                            <p className="mb-2 text-base font-medium text-muted-foreground">
-                                I am a...
-                            </p>
-                            <div className="grid grid-cols-3 gap-2">
-                                {TYPE_PILLS.map((pill) => {
-                                    const selected = type === pill.value
-                                    return (
-                                        <button
-                                            key={pill.value}
-                                            type="button"
-                                            onClick={() => setType(pill.value)}
-                                            className={`flex flex-col justify-start rounded-2xl border-2 px-3 py-3 text-center transition-all active:scale-[0.97] ${
-                                                selected
-                                                    ? "border-gold bg-gold/10 text-gold shadow-md shadow-gold/15"
-                                                    : "border-border bg-background text-muted-foreground hover:border-gold/30 hover:shadow-md"
-                                            }`}
-                                        >
-                                            <span className="text-base font-semibold leading-tight">
-                                                {pill.label}
-                                            </span>
-                                            <span className="mt-0.5 whitespace-pre-line text-[11px] leading-tight opacity-60">
-                                                {pill.hint}
-                                            </span>
-                                        </button>
-                                    )
-                                })}
+                        {/*
+                            Registration type pills.
+                            Hidden when the participant is reviewing their own
+                            record: `catechumen` means UNBAPTIZED, a canonical
+                            determination made from evidence by the director —
+                            never self-selected at a tablet. Letting someone
+                            re-pick it here would be BACKLOG DOM-3 in a new
+                            place.
+                        */}
+                        {showType && (
+                            <div>
+                                <p className="mb-2 text-base font-medium text-muted-foreground">
+                                    I am a...
+                                </p>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {TYPE_PILLS.map((pill) => {
+                                        const selected = type === pill.value
+                                        return (
+                                            <button
+                                                key={pill.value}
+                                                type="button"
+                                                onClick={() =>
+                                                    setType(pill.value)
+                                                }
+                                                className={`flex flex-col justify-start rounded-2xl border-2 px-3 py-3 text-center transition-all active:scale-[0.97] ${
+                                                    selected
+                                                        ? "border-gold bg-gold/10 text-gold shadow-md shadow-gold/15"
+                                                        : "border-border bg-background text-muted-foreground hover:border-gold/30 hover:shadow-md"
+                                                }`}
+                                            >
+                                                <span className="text-base font-semibold leading-tight">
+                                                    {pill.label}
+                                                </span>
+                                                <span className="mt-0.5 whitespace-pre-line text-[11px] leading-tight opacity-60">
+                                                    {pill.hint}
+                                                </span>
+                                            </button>
+                                        )
+                                    })}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
 
                     {error && (

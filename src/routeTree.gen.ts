@@ -14,6 +14,7 @@ import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ParticipantsRouteImport } from './routes/participants'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PublicRouteImport } from './routes/_public'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SponsorsIndexRouteImport } from './routes/sponsors/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
@@ -32,7 +33,12 @@ import { Route as ParticipantsNewRouteImport } from './routes/participants/new'
 import { Route as ParticipantsIdRouteImport } from './routes/participants/$id'
 import { Route as KioskSessionIdRouteImport } from './routes/kiosk/$sessionId'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
+import { Route as PublicRciaRouteImport } from './routes/_public/rcia'
+import { Route as PublicOciaRouteImport } from './routes/_public/ocia'
+import { Route as PublicJoinRouteImport } from './routes/_public/join'
+import { Route as PublicBecomingCatholicIndexRouteImport } from './routes/_public/becoming-catholic/index'
 import { Route as SessionsIdAttendanceRouteImport } from './routes/sessions/$id.attendance'
+import { Route as PublicBecomingCatholicThankYouRouteImport } from './routes/_public/becoming-catholic/thank-you'
 
 const SponsorsRoute = SponsorsRouteImport.update({
   id: '/sponsors',
@@ -57,6 +63,10 @@ const ParticipantsRoute = ParticipantsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PublicRoute = PublicRouteImport.update({
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -149,11 +159,38 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PublicRciaRoute = PublicRciaRouteImport.update({
+  id: '/rcia',
+  path: '/rcia',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicOciaRoute = PublicOciaRouteImport.update({
+  id: '/ocia',
+  path: '/ocia',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicJoinRoute = PublicJoinRouteImport.update({
+  id: '/join',
+  path: '/join',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicBecomingCatholicIndexRoute =
+  PublicBecomingCatholicIndexRouteImport.update({
+    id: '/becoming-catholic/',
+    path: '/becoming-catholic/',
+    getParentRoute: () => PublicRoute,
+  } as any)
 const SessionsIdAttendanceRoute = SessionsIdAttendanceRouteImport.update({
   id: '/attendance',
   path: '/attendance',
   getParentRoute: () => SessionsIdRoute,
 } as any)
+const PublicBecomingCatholicThankYouRoute =
+  PublicBecomingCatholicThankYouRouteImport.update({
+    id: '/becoming-catholic/thank-you',
+    path: '/becoming-catholic/thank-you',
+    getParentRoute: () => PublicRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -162,6 +199,9 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/sponsors': typeof SponsorsRouteWithChildren
+  '/join': typeof PublicJoinRoute
+  '/ocia': typeof PublicOciaRoute
+  '/rcia': typeof PublicRciaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/kiosk/$sessionId': typeof KioskSessionIdRoute
   '/participants/$id': typeof ParticipantsIdRoute
@@ -179,12 +219,17 @@ export interface FileRoutesByFullPath {
   '/sessions/': typeof SessionsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sponsors/': typeof SponsorsIndexRoute
+  '/becoming-catholic/thank-you': typeof PublicBecomingCatholicThankYouRoute
   '/sessions/$id/attendance': typeof SessionsIdAttendanceRoute
+  '/becoming-catholic/': typeof PublicBecomingCatholicIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/reports': typeof ReportsRoute
+  '/join': typeof PublicJoinRoute
+  '/ocia': typeof PublicOciaRoute
+  '/rcia': typeof PublicRciaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/kiosk/$sessionId': typeof KioskSessionIdRoute
   '/participants/$id': typeof ParticipantsIdRoute
@@ -202,16 +247,22 @@ export interface FileRoutesByTo {
   '/sessions': typeof SessionsIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/sponsors': typeof SponsorsIndexRoute
+  '/becoming-catholic/thank-you': typeof PublicBecomingCatholicThankYouRoute
   '/sessions/$id/attendance': typeof SessionsIdAttendanceRoute
+  '/becoming-catholic': typeof PublicBecomingCatholicIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_public': typeof PublicRouteWithChildren
   '/login': typeof LoginRoute
   '/participants': typeof ParticipantsRouteWithChildren
   '/reports': typeof ReportsRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/sponsors': typeof SponsorsRouteWithChildren
+  '/_public/join': typeof PublicJoinRoute
+  '/_public/ocia': typeof PublicOciaRoute
+  '/_public/rcia': typeof PublicRciaRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/kiosk/$sessionId': typeof KioskSessionIdRoute
   '/participants/$id': typeof ParticipantsIdRoute
@@ -229,7 +280,9 @@ export interface FileRoutesById {
   '/sessions/': typeof SessionsIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/sponsors/': typeof SponsorsIndexRoute
+  '/_public/becoming-catholic/thank-you': typeof PublicBecomingCatholicThankYouRoute
   '/sessions/$id/attendance': typeof SessionsIdAttendanceRoute
+  '/_public/becoming-catholic/': typeof PublicBecomingCatholicIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -240,6 +293,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/sessions'
     | '/sponsors'
+    | '/join'
+    | '/ocia'
+    | '/rcia'
     | '/auth/callback'
     | '/kiosk/$sessionId'
     | '/participants/$id'
@@ -257,12 +313,17 @@ export interface FileRouteTypes {
     | '/sessions/'
     | '/settings/'
     | '/sponsors/'
+    | '/becoming-catholic/thank-you'
     | '/sessions/$id/attendance'
+    | '/becoming-catholic/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/reports'
+    | '/join'
+    | '/ocia'
+    | '/rcia'
     | '/auth/callback'
     | '/kiosk/$sessionId'
     | '/participants/$id'
@@ -280,15 +341,21 @@ export interface FileRouteTypes {
     | '/sessions'
     | '/settings'
     | '/sponsors'
+    | '/becoming-catholic/thank-you'
     | '/sessions/$id/attendance'
+    | '/becoming-catholic'
   id:
     | '__root__'
     | '/'
+    | '/_public'
     | '/login'
     | '/participants'
     | '/reports'
     | '/sessions'
     | '/sponsors'
+    | '/_public/join'
+    | '/_public/ocia'
+    | '/_public/rcia'
     | '/auth/callback'
     | '/kiosk/$sessionId'
     | '/participants/$id'
@@ -306,11 +373,14 @@ export interface FileRouteTypes {
     | '/sessions/'
     | '/settings/'
     | '/sponsors/'
+    | '/_public/becoming-catholic/thank-you'
     | '/sessions/$id/attendance'
+    | '/_public/becoming-catholic/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PublicRoute: typeof PublicRouteWithChildren
   LoginRoute: typeof LoginRoute
   ParticipantsRoute: typeof ParticipantsRouteWithChildren
   ReportsRoute: typeof ReportsRoute
@@ -361,6 +431,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -489,6 +566,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_public/rcia': {
+      id: '/_public/rcia'
+      path: '/rcia'
+      fullPath: '/rcia'
+      preLoaderRoute: typeof PublicRciaRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/ocia': {
+      id: '/_public/ocia'
+      path: '/ocia'
+      fullPath: '/ocia'
+      preLoaderRoute: typeof PublicOciaRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/join': {
+      id: '/_public/join'
+      path: '/join'
+      fullPath: '/join'
+      preLoaderRoute: typeof PublicJoinRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/becoming-catholic/': {
+      id: '/_public/becoming-catholic/'
+      path: '/becoming-catholic'
+      fullPath: '/becoming-catholic/'
+      preLoaderRoute: typeof PublicBecomingCatholicIndexRouteImport
+      parentRoute: typeof PublicRoute
+    }
     '/sessions/$id/attendance': {
       id: '/sessions/$id/attendance'
       path: '/attendance'
@@ -496,8 +601,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SessionsIdAttendanceRouteImport
       parentRoute: typeof SessionsIdRoute
     }
+    '/_public/becoming-catholic/thank-you': {
+      id: '/_public/becoming-catholic/thank-you'
+      path: '/becoming-catholic/thank-you'
+      fullPath: '/becoming-catholic/thank-you'
+      preLoaderRoute: typeof PublicBecomingCatholicThankYouRouteImport
+      parentRoute: typeof PublicRoute
+    }
   }
 }
+
+interface PublicRouteChildren {
+  PublicJoinRoute: typeof PublicJoinRoute
+  PublicOciaRoute: typeof PublicOciaRoute
+  PublicRciaRoute: typeof PublicRciaRoute
+  PublicBecomingCatholicThankYouRoute: typeof PublicBecomingCatholicThankYouRoute
+  PublicBecomingCatholicIndexRoute: typeof PublicBecomingCatholicIndexRoute
+}
+
+const PublicRouteChildren: PublicRouteChildren = {
+  PublicJoinRoute: PublicJoinRoute,
+  PublicOciaRoute: PublicOciaRoute,
+  PublicRciaRoute: PublicRciaRoute,
+  PublicBecomingCatholicThankYouRoute: PublicBecomingCatholicThankYouRoute,
+  PublicBecomingCatholicIndexRoute: PublicBecomingCatholicIndexRoute,
+}
+
+const PublicRouteWithChildren =
+  PublicRoute._addFileChildren(PublicRouteChildren)
 
 interface ParticipantsRouteChildren {
   ParticipantsIdRoute: typeof ParticipantsIdRoute
@@ -561,6 +692,7 @@ const SponsorsRouteWithChildren = SponsorsRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PublicRoute: PublicRouteWithChildren,
   LoginRoute: LoginRoute,
   ParticipantsRoute: ParticipantsRouteWithChildren,
   ReportsRoute: ReportsRoute,

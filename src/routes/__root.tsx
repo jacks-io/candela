@@ -55,6 +55,26 @@ function RootComponent() {
     const isFullscreen =
         currentPath.startsWith("/login") || currentPath.startsWith("/auth")
 
+    // A route in the "public" shell declares it in its own file via
+    // `staticData`, rather than being listed in PUBLIC_ROUTES below. Returning
+    // here — above AuthProvider, SidebarProvider, AuthGuard and Header — is
+    // what makes the guarantee structural: the public subtree has no branch
+    // that can mount app chrome, no provider holding an authenticated
+    // identity, and nothing that fires a Supabase query. Contrast Header,
+    // which mounts, subscribes to useAuth(), runs its pending-count query and
+    // only THEN returns null.
+    const declaredShell = [...matches]
+        .reverse()
+        .find((m) => m.staticData?.shell)?.staticData.shell
+
+    if (declaredShell === "public") {
+        return (
+            <ThemeProvider>
+                <Outlet />
+            </ThemeProvider>
+        )
+    }
+
     return (
         <ThemeProvider>
             <AuthProvider>
@@ -103,7 +123,10 @@ function ContentShell({ children }: { children: React.ReactNode }) {
 }
 
 // Public routes that don't require auth
-const PUBLIC_ROUTES = ["/login", "/kiosk", "/auth"]
+// The kiosk is staff-initiated: a catechist signs in, opens it, then hands the
+// tablet over. It is NOT an anonymous surface, so it is not exempt from the
+// auth guard. Add "/kiosk" back here only if that changes.
+const PUBLIC_ROUTES = ["/login", "/auth"]
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth()

@@ -1,10 +1,23 @@
 import { ChevronDown } from "lucide-react"
 import { type ReactNode, useId, useState } from "react"
+import { cn } from "#/lib/utils"
 
 interface DisclosureProps {
     label: string
     filledCount?: number
     defaultOpen?: boolean
+    /** Merged onto the wrapper. */
+    className?: string
+    /**
+     * Merged onto the trigger row, last, through `cn()`.
+     *
+     * The default is a 13px muted whisper about 26px tall, which is fine beside
+     * a dense admin form and fails the 44px target minimum on a public one.
+     * Touch-first surfaces pass their own type and height here.
+     */
+    triggerClassName?: string
+    /** Merged onto the `{n} filled` pill. */
+    badgeClassName?: string
     children: ReactNode
 }
 
@@ -12,6 +25,9 @@ export function Disclosure({
     label,
     filledCount = 0,
     defaultOpen = false,
+    className,
+    triggerClassName,
+    badgeClassName,
     children,
 }: DisclosureProps) {
     const [open, setOpen] = useState(defaultOpen)
@@ -26,13 +42,16 @@ export function Disclosure({
     }
 
     return (
-        <div className="mt-1.5">
+        <div className={cn("mt-1.5", className)}>
             <button
                 type="button"
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={toggle}
-                className="group flex items-center gap-1.5 py-1 text-[13px] font-semibold text-muted-foreground/80 transition-colors hover:text-foreground"
+                className={cn(
+                    "group flex items-center gap-1.5 py-1 text-[13px] font-semibold text-muted-foreground/80 transition-colors hover:text-foreground",
+                    triggerClassName,
+                )}
             >
                 <span className="leading-none">{open ? "\u2212" : "+"}</span>
                 <span>{label}</span>
@@ -42,7 +61,12 @@ export function Disclosure({
                     data-open={open}
                 />
                 {!open && filledCount > 0 && (
-                    <span className="ml-1 inline-flex items-center rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-gold">
+                    <span
+                        className={cn(
+                            "ml-1 inline-flex items-center rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-gold",
+                            badgeClassName,
+                        )}
+                    >
                         {filledCount} filled
                     </span>
                 )}

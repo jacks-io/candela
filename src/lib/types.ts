@@ -2,6 +2,7 @@ import type { InferSelectModel } from "drizzle-orm"
 import type {
     attendance,
     cohorts,
+    inquiries,
     parishes,
     participants,
     profiles,
@@ -14,6 +15,7 @@ import type {
 
 // Base types inferred from Drizzle schema
 export type Cohort = InferSelectModel<typeof cohorts>
+export type Inquiry = InferSelectModel<typeof inquiries>
 export type Parish = InferSelectModel<typeof parishes>
 export type Profile = InferSelectModel<typeof profiles>
 export type Stage = InferSelectModel<typeof stages>
@@ -136,4 +138,137 @@ export const MARRIAGE_STATUS_LABELS: Record<
     widowed: "Widowed",
     annulled: "Annulled",
     convalidation_needed: "Convalidation Needed",
+}
+
+// ============================================================================
+// Inquiries — public sign-up intake queue
+// ----------------------------------------------------------------------------
+// These arrays are derived from the pgEnums in src/db/schema.ts, so they are
+// UI convenience, not the source of truth. Unlike every other array in this
+// file, the database will reject a value that is not in the enum.
+// ============================================================================
+
+export type InquiryWithRelations = Inquiry & {
+    cohort: Cohort
+    reviewer?: Profile | null
+    promoter?: Profile | null
+    promotedParticipant?: Participant | null
+}
+
+/** Everything a public submission may set. Everything else is server-derived. */
+export type InquirySubmission = Pick<
+    Inquiry,
+    | "firstName"
+    | "lastName"
+    | "preferredName"
+    | "email"
+    | "phone"
+    | "preferredContact"
+    | "postalCode"
+    | "isAdult"
+    | "guardianName"
+    | "guardianEmail"
+    | "guardianPhone"
+    | "baptismStatus"
+    | "baptismTradition"
+    | "raisedCatholic"
+    | "receivedCommunion"
+    | "beenConfirmed"
+    | "hasBaptismRecord"
+    | "interestNote"
+    | "howHeard"
+    | "locale"
+    | "consentContact"
+>
+
+export const INQUIRY_STATUSES = [
+    "new",
+    "contacted",
+    "admitted",
+    "referred",
+    "held",
+    "withdrawn",
+    "duplicate",
+    "spam",
+    "declined",
+] as const
+export type InquiryStatus = (typeof INQUIRY_STATUSES)[number]
+
+/**
+ * The statuses a queue view offers as actions. `declined` is a rare
+ * director-only exception and is deliberately not in the default action set:
+ * this is an intake queue, and the Church does not reject inquirers.
+ */
+export const INQUIRY_OUTCOMES = [
+    "contacted",
+    "admitted",
+    "referred",
+    "held",
+] as const
+
+export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
+    new: "New",
+    contacted: "Contacted",
+    admitted: "Admitted",
+    referred: "Referred",
+    held: "On hold",
+    withdrawn: "Stepped back",
+    duplicate: "Duplicate",
+    spam: "Spam",
+    declined: "Declined",
+}
+
+export const INQUIRY_SOURCES = ["public_web", "staff_entry", "import"] as const
+export type InquirySource = (typeof INQUIRY_SOURCES)[number]
+
+export const TRI_STATES = ["yes", "no", "unsure"] as const
+export type TriState = (typeof TRI_STATES)[number]
+
+export const TRI_STATE_LABELS: Record<TriState, string> = {
+    yes: "Yes",
+    no: "No",
+    unsure: "I'm not sure",
+}
+
+export const CONTACT_METHODS = ["email", "phone", "text_message"] as const
+export type ContactMethod = (typeof CONTACT_METHODS)[number]
+
+export const CONTACT_METHOD_LABELS: Record<ContactMethod, string> = {
+    email: "Email",
+    phone: "Phone call",
+    text_message: "Text message",
+}
+
+export const COHORT_ENROLLMENT_STATES = ["draft", "open", "closed"] as const
+export type CohortEnrollmentState = (typeof COHORT_ENROLLMENT_STATES)[number]
+
+export const COHORT_ENROLLMENT_STATE_LABELS: Record<
+    CohortEnrollmentState,
+    string
+> = {
+    draft: "Draft — not published",
+    open: "Open for sign-ups",
+    closed: "Closed to sign-ups",
+}
+
+/**
+ * Whether a cohort is currently accepting public sign-ups. Mirrors the
+ * server-side resolution query exactly; it is NOT a substitute for it. The
+ * public route resolves its target cohort in SQL with no client input, and
+ * never falls back to the active cohort — the inversion of the PRIV-1
+ * fail-open pattern in useParticipants.
+ */
+export function isCohortAcceptingSignups(
+    cohort: Pick<
+        Cohort,
+        "enrollmentState" | "signupOpensAt" | "signupClosesAt"
+    >,
+    now: Date = new Date(),
+): boolean {
+    if (cohort.enrollmentState !== "open") return false
+    if (cohort.signupOpensAt && new Date(cohort.signupOpensAt) > now)
+        return false
+    if (cohort.signupClosesAt && new Date(cohort.signupClosesAt) <= now)
+        return false
+    return true
 }

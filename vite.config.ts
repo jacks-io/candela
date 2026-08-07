@@ -26,14 +26,19 @@ const config = defineConfig({
             requireReturnsDefault: "auto",
         },
     },
+    // romcal is CommonJS and pulls in moment, moment-recur and moment-range.
+    // They must be pre-bundled and inlined for SSR, or Vite fails to resolve
+    // their named exports on the server — e.g. "Named export 'extendMoment' not
+    // found. 'moment-range' is a CommonJS module". moment-range is a transitive
+    // dependency of romcal, not a direct one, which is why it was missed.
     optimizeDeps: {
-        include: ["romcal", "moment", "moment-recur"],
+        include: ["romcal", "moment", "moment-recur", "moment-range"],
         esbuildOptions: {
-            plugins: [esbuildCommonjs(["moment-recur"])],
+            plugins: [esbuildCommonjs(["moment-recur", "moment-range"])],
         },
     },
     ssr: {
-        noExternal: ["romcal", "moment-recur"],
+        noExternal: ["romcal", "moment-recur", "moment-range"],
     },
 })
 

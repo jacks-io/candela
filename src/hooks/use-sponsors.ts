@@ -62,11 +62,14 @@ export function useCreateSponsor() {
             if (error) throw error
             return mapSponsor(data)
         },
-        onSuccess: (newSponsor) => {
-            queryClient.setQueryData<Sponsor[]>(["sponsors"], (old) => [
-                ...(old ?? []),
-                newSponsor,
-            ])
+        onSuccess: () => {
+            // Invalidate by PREFIX. This previously called
+            // setQueryData(["sponsors"], …) — an EXACT key write — while
+            // useSponsors reads ["sponsors", { cohortId }]. The new sponsor
+            // landed in a cache entry nothing reads and nothing refetched, so a
+            // director added a sponsor and watched it vanish. Update and delete
+            // were already correct; only create was broken. (BACKLOG DB-3)
+            queryClient.invalidateQueries({ queryKey: ["sponsors"] })
         },
     })
 }
