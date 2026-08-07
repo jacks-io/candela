@@ -30,6 +30,11 @@ const buttonVariants = cva(
                     "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
                 "icon-sm": "size-8",
                 "icon-lg": "size-10",
+                // BACKLOG A11Y-6 — 44px, the WCAG 2.2 AA minimum target size.
+                // Use on touch-first surfaces: the kiosk, the public pages, and
+                // anything a catechist taps on a tablet.
+                touch: "h-11 rounded-md px-5 has-[>svg]:px-4",
+                "icon-touch": "size-11",
             },
         },
         defaultVariants: {

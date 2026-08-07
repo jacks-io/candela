@@ -23,11 +23,12 @@ import {
     Users,
 } from "lucide-react"
 import type React from "react"
-import { useState } from "react"
+import { cloneElement, isValidElement, useState } from "react"
 import { createPortal } from "react-dom"
 import { AddressAutocomplete } from "@/components/address-autocomplete"
 import PageContainer from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
+import { FormField } from "@/components/ui/field"
 import {
     Select,
     SelectContent,
@@ -2074,6 +2075,16 @@ function DangerZone({ parishId }: { parishId: string | undefined }) {
 
 // ─── Shared UI ────────────────────────────────────────────────────────────────
 
+/**
+ * Thin wrapper over FormField that keeps this file's existing `<Field label>`
+ * call sites working. The single child is cloned with the generated id so the
+ * label is actually bound to its control — previously this rendered a bare
+ * <label> with no htmlFor, which alone accounted for 15 of the 62 unassociated
+ * labels in BACKLOG A11Y-2.
+ *
+ * New code should use FormField directly and spread the control props, which
+ * also wires up hint, error and required.
+ */
 function Field({
     label,
     children,
@@ -2082,10 +2093,13 @@ function Field({
     children: React.ReactNode
 }) {
     return (
-        <div>
-            <label className="mb-1.5 block text-sm font-medium">{label}</label>
-            {children}
-        </div>
+        <FormField label={label}>
+            {({ id }) =>
+                isValidElement<{ id?: string }>(children)
+                    ? cloneElement(children, { id })
+                    : children
+            }
+        </FormField>
     )
 }
 
