@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
-import { supabaseAdmin } from "@/lib/supabase-admin"
+import { getSupabaseAdmin } from "@/lib/supabase-admin"
 
 const inviteInput = z.object({
 	fullName: z.string().min(1),
@@ -19,7 +19,7 @@ export const inviteTeamMember = createServerFn({ method: "POST" })
 		// and confirm they have the "users:manage" permission server-side.
 
 		const { data: invited, error: inviteError } =
-			await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+			await getSupabaseAdmin().auth.admin.inviteUserByEmail(email, {
 				data: { role, parish_id: parishId, invited_by: invitedByName },
 				redirectTo: `${process.env.SITE_URL || "http://localhost:3000"}/auth/callback`,
 			})
@@ -31,7 +31,7 @@ export const inviteTeamMember = createServerFn({ method: "POST" })
 		const userId = invited.user.id
 
 		// Upsert a profiles row so the user shows up immediately in the team list
-		const { error: profileError } = await supabaseAdmin.from("profiles").upsert(
+		const { error: profileError } = await getSupabaseAdmin().from("profiles").upsert(
 			{
 				id: userId,
 				email,

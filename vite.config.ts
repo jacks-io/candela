@@ -15,7 +15,10 @@ const config = defineConfig({
         tsconfigPaths({ projects: ["./tsconfig.json"] }),
         tailwindcss(),
         tanstackStart(),
-        nitro(),
+        // Deploy target is Vercel (BACKLOG ENG-2). Without an explicit preset
+        // Nitro defaults to node-server, which silently produced output that did
+        // not match what netlify.toml published.
+        nitro({ preset: "vercel" }),
         viteReact(),
     ],
     build: {

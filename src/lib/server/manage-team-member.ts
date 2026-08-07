@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { z } from "zod"
-import { supabaseAdmin } from "@/lib/supabase-admin"
+import { getSupabaseAdmin } from "@/lib/supabase-admin"
 
 // ─── Update Team Member ──────────────────────────────────────────────────────
 
@@ -19,7 +19,7 @@ export const updateTeamMember = createServerFn({ method: "POST" })
 		// TODO: When real auth is added, validate the caller's session here
 		// and confirm they have the "users:manage" permission server-side.
 
-		const { error: profileError } = await supabaseAdmin
+		const { error: profileError } = await getSupabaseAdmin()
 			.from("profiles")
 			.update({ role, full_name: fullName, email })
 			.eq("id", memberId)
@@ -29,7 +29,7 @@ export const updateTeamMember = createServerFn({ method: "POST" })
 		}
 
 		const { error: authError } =
-			await supabaseAdmin.auth.admin.updateUserById(memberId, { email })
+			await getSupabaseAdmin().auth.admin.updateUserById(memberId, { email })
 
 		if (authError) {
 			throw new Error(authError.message)
@@ -52,7 +52,7 @@ export const removeTeamMember = createServerFn({ method: "POST" })
 		// TODO: When real auth is added, validate the caller's session here
 		// and confirm they have the "users:manage" permission server-side.
 
-		const { error: profileError } = await supabaseAdmin
+		const { error: profileError } = await getSupabaseAdmin()
 			.from("profiles")
 			.delete()
 			.eq("id", memberId)
@@ -63,7 +63,7 @@ export const removeTeamMember = createServerFn({ method: "POST" })
 
 		// Auth user may not exist (e.g. mock/dev users) — don't fail the whole operation
 		const { error: authError } =
-			await supabaseAdmin.auth.admin.deleteUser(memberId)
+			await getSupabaseAdmin().auth.admin.deleteUser(memberId)
 
 		if (authError) {
 			console.warn(`Could not delete auth user ${memberId}:`, authError.message)

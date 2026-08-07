@@ -1,3 +1,9 @@
+# pnpm 11 build-script allowlist (BACKLOG ENG-1).
+# Without these, `pnpm install` exits non-zero on ERR_PNPM_IGNORED_BUILDS, which
+# made `pnpm build` fail its dependency-status preflight even though the build
+# itself worked.
 allowBuilds:
-  es5-ext: set this to true or false
-  esbuild: set this to true or false
+    # Needed: esbuild's postinstall fetches the platform-specific binary.
+    esbuild: true
+    # Not needed: es5-ext's postinstall only prints a funding message.
+    es5-ext: false
