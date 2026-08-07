@@ -42,6 +42,8 @@ on it, that single gap leaves the entire database publicly readable and writable
   work item with evidence and effort estimates.
 - [AGENT-TEAM.md](AGENT-TEAM.md) — the 16-agent standing team, when to use each, and the standard
   design → integrate → build → verify workflow. Definitions in [`.claude/agents/`](../.claude/agents/).
+- [NAMING.md](NAMING.md) — product and workflow names (**Candela** · Alba · Camino), the candidate
+  register, naming rules, and the clearance check to run before adopting any new name.
 - `features/` — per-feature design sets, one folder per feature.
 
 ### Removed documents
