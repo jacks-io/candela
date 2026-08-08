@@ -1,13 +1,24 @@
 # Migration Runbook — `inquiries` + cohort enrollment
 
 **Owner:** data-architect. **Audience:** the human who applies this to the live database.
-**Status:** migration files written, **nothing applied**. No SQL has been executed against any
-database. No connection has been opened.
+
+> ## ✅ APPLIED to the live database on 2026-08-08
+>
+> Ledger is at **8 migrations** (`0000`–`0007`), `pnpm db:generate` reports no drift, and the
+> data is intact (161 participants, 1250 attendance rows). Backup taken first to
+> `~/candela-backups/pre-migration-2026-08-08T13-49-04-146Z.json` — outside the repo, because it
+> contains real parishioner PII.
+>
+> **Two things below were wrong when written and have been corrected in place.** They are kept
+> visible rather than quietly edited, because both would bite anyone applying this to a fresh
+> environment: see [§1.4](#14-confirm-the-migration-ledger) and [§4.2](#4-verify).
+>
+> The sections below now describe how to apply this to a **new** environment. For the live
+> database it is history.
 
 > ### The database is LIVE and holds real parishioner records.
-> Everything below is applied by a person, deliberately, in order, with a restore point taken
-> first. Nothing in this feature's implementation ran, or may run, `db:migrate`, `db:push`,
-> `db:seed`, or any SQL.
+> Everything below is applied deliberately, in order, with a restore point taken first.
+> **`pnpm db:push` remains forbidden** — it is what caused DB-2.
 
 ---
 
@@ -19,8 +30,9 @@ database. No connection has been opened.
 | `drizzle/0004_cohort_enrollment_and_inquiries.sql` | `cohorts.enrollment_state` + signup window + 4 indexes; the `inquiries` table, 6 enums, 12 indexes, 13 CHECKs | yes |
 | `drizzle/0005_inquiries_functions.sql` | `set_updated_at()`, the lifecycle guard trigger, `promote_inquiry()`, `purge_inquiries()`, the pg_cron schedule | yes |
 | `drizzle/0006_inquiries_rls.sql` | `auth_parish_id()` / `auth_role()`, RLS enable, grants, three staff policies | yes |
+| `drizzle/0007_revoke_excess_inquiries_grants.sql` | Revokes `DELETE`/`TRUNCATE`/`REFERENCES`/`TRIGGER` that Supabase's default privileges gave `authenticated`. **Added after verification caught it** — see [§4.4](#4-verify) | yes |
 
-**All four are reversible.** There is no destructive step in this set. The destructive step
+**All five are reversible.** There is no destructive step in this set. The destructive step
 (`DROP COLUMN participants.cohort_year`) belongs to DB-1, which is **not** in this runbook — see §6.
 
 ---
@@ -69,12 +81,42 @@ manual snapshot immediately before step 3.
 
 ### 1.4 Confirm the migration ledger
 
+> **⚠️ CORRECTED 2026-08-08.** This section originally said to expect three rows. On the live
+> database **the `drizzle` schema did not exist at all** — `db:migrate` had never been run, and
+> the entire schema was created with `db:push`. Running `pnpm db:migrate` as this runbook
+> originally instructed would have started at `0000` and failed immediately on
+> `CREATE TABLE parishes` (already exists). Check for the schema before assuming rows.
+
 ```sql
+SELECT to_regclass('drizzle.__drizzle_migrations') AS ledger;
 SELECT hash, created_at FROM drizzle.__drizzle_migrations ORDER BY created_at;
 ```
 
-Expect exactly three rows (`0000`, `0001`, `0002`). If it shows fewer, `db:push` did more damage
-than DB-2 accounts for — **stop** and reconcile by hand before continuing.
+**If `ledger` is NULL** — the ledger must be baselined before `db:migrate` will work. Insert one
+row per migration already applied out-of-band, using the sha256 of each `.sql` file and the
+matching `when` from `drizzle/meta/_journal.json`:
+
+```bash
+shasum -a 256 drizzle/0000_*.sql drizzle/0001_*.sql drizzle/0002_*.sql
+```
+
+```sql
+CREATE SCHEMA IF NOT EXISTS "drizzle";
+CREATE TABLE IF NOT EXISTS "drizzle"."__drizzle_migrations" (
+    id SERIAL PRIMARY KEY, hash text NOT NULL, created_at bigint);
+-- one INSERT (hash, created_at) per already-applied migration
+```
+
+Drizzle decides what to skip by comparing `created_at` against the journal's `when`
+(`folderMillis`), **not** by hash — see `node_modules/drizzle-orm/pg-core/dialect.cjs`, the
+`Number(lastDbMigration.created_at) < migration.folderMillis` guard. So only the highest
+`created_at` is load-bearing; the hashes are recorded for honesty.
+
+**Do not baseline `0003`.** It is written to be idempotent precisely so it can actually execute
+against an already-drifted schema. Letting it run is more truthful than asserting it ran.
+
+**If the ledger exists but has fewer rows than expected** — `db:push` did more than DB-2 accounts
+for. **Stop** and reconcile by hand.
 
 ### 1.5 Data pre-flight — run these BEFORE step 3
 
@@ -186,8 +228,11 @@ GROUP BY 1 ORDER BY 1;
 -- 4.2 Constraints landed. This database previously had zero CHECKs.
 SELECT contype, count(*) FROM pg_constraint
 WHERE conrelid = 'inquiries'::regclass GROUP BY 1 ORDER BY 1;
--- Expect: c (check) 13, f (foreign key) 7, p (primary key) 1
+-- Expect: c (check) 12, f (foreign key) 7, p (primary key) 1
 ```
+
+> **⚠️ CORRECTED 2026-08-08.** This originally said 13 CHECKs. `inquiries` has **12**; the 13th
+> in the count was `cohorts_signup_window_chk`, which is on `cohorts`, not `inquiries`.
 
 ```sql
 -- 4.3 Indexes landed.
@@ -204,6 +249,32 @@ WHERE table_name = 'inquiries' ORDER BY 1,2;
 -- Expect: NO row with grantee = 'anon'.
 --         authenticated has exactly SELECT, INSERT, UPDATE — never DELETE.
 ```
+
+> **This check failed on first run, and `0007` exists because of it. Expect it to fail again on
+> any fresh Supabase project.**
+>
+> `0006` is correct on its own terms — `REVOKE ALL ON TABLE "inquiries" FROM PUBLIC` followed by
+> `GRANT SELECT, INSERT, UPDATE TO authenticated`. But **`PUBLIC` and `authenticated` are
+> different grantees.** Supabase ships
+> `ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ... TO authenticated`, so the table is born
+> holding the full privilege set and the revoke never touches it. After `0006` alone,
+> `authenticated` still held `DELETE`, `TRUNCATE`, `REFERENCES` and `TRIGGER`.
+>
+> **`TRUNCATE` is the serious one: it bypasses row level security entirely.** The three staff
+> policies are no defence — the whole intake queue could be emptied in a single statement.
+>
+> `0007_revoke_excess_inquiries_grants.sql` revokes all four. Verify it applied:
+>
+> ```sql
+> SELECT grantee, string_agg(privilege_type, ', ' ORDER BY privilege_type)
+> FROM information_schema.role_table_grants
+> WHERE table_name = 'inquiries' AND grantee IN ('anon','authenticated')
+> GROUP BY 1;
+> -- Expect exactly one row: authenticated | INSERT, SELECT, UPDATE
+> ```
+>
+> The same trap applies to **every future table**. A `REVOKE ... FROM PUBLIC` is not sufficient on
+> Supabase; revoke from the named roles.
 
 ```sql
 -- 4.5 RLS is on and every policy is role-targeted, never TO PUBLIC.

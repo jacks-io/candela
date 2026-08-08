@@ -185,25 +185,20 @@ export function useUpdateAttendance() {
             // see docs/features/public-signup/MIGRATION-RUNBOOK.md.
             if (records.length === 0) return records
 
-            const participantIds = records.map((r) => r.participantId)
-
-            const { error: deleteError } = await supabase
-                .from("attendance")
-                .delete()
-                .eq("session_id", sessionId)
-                .in("participant_id", participantIds)
-            if (deleteError) throw deleteError
-
-            const { error: insertError } = await supabase
-                .from("attendance")
-                .insert(
-                    records.map((r) => ({
-                        session_id: sessionId,
-                        participant_id: r.participantId,
-                        status: r.status,
-                    })),
-                )
-            if (insertError) throw insertError
+            // Single atomic upsert on UNIQUE(session_id, participant_id),
+            // added in migration 0008. This replaces a scoped
+            // delete-then-insert, which replaced the original delete-EVERYTHING
+            // -then-insert. There is now no window in which a session's
+            // attendance does not exist. (BACKLOG DATA-2)
+            const { error } = await supabase.from("attendance").upsert(
+                records.map((r) => ({
+                    session_id: sessionId,
+                    participant_id: r.participantId,
+                    status: r.status,
+                })),
+                { onConflict: "session_id,participant_id" },
+            )
+            if (error) throw error
 
             return records
         },
@@ -238,28 +233,18 @@ export function useMarkAttendance() {
             participantId: string
             status: Attendance["status"]
         }) => {
-            const { data: existing, error: findError } = await supabase
-                .from("attendance")
-                .select("id")
-                .eq("session_id", sessionId)
-                .eq("participant_id", participantId)
-                .maybeSingle()
-            if (findError) throw findError
-
-            if (existing?.id) {
-                const { error } = await supabase
-                    .from("attendance")
-                    .update({ status })
-                    .eq("id", existing.id)
-                if (error) throw error
-            } else {
-                const { error } = await supabase.from("attendance").insert({
+            // Atomic upsert on UNIQUE(session_id, participant_id), added in
+            // migration 0008. Previously this was select-then-update-or-insert:
+            // two round trips with a race between them. (BACKLOG DATA-2)
+            const { error } = await supabase.from("attendance").upsert(
+                {
                     session_id: sessionId,
                     participant_id: participantId,
                     status,
-                })
-                if (error) throw error
-            }
+                },
+                { onConflict: "session_id,participant_id" },
+            )
+            if (error) throw error
         },
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({

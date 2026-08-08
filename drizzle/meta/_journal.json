@@ -57,6 +57,13 @@
       "when": 1786197087907,
       "tag": "0007_revoke_excess_inquiries_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786197422241,
+      "tag": "0008_attendance_unique_session_participant",
+      "breakpoints": true
     }
   ]
 }

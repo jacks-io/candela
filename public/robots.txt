@@ -1,3 +1,14 @@
 # https://www.robotstxt.org/robotstxt.html
+#
+# Indexing is disallowed until launch (BACKLOG SEC-8). The app is staff-only and
+# holds parishioner records; nothing here should appear in search results while
+# auth (SEC-3) and RLS (SEC-4) are still outstanding.
+#
+# AT LAUNCH: allow /becoming-catholic and nothing else. That page is the one
+# surface that WANTS to be found — the whole point of naming it "Becoming
+# Catholic" rather than "OCIA" was to match what people actually search for.
+#   User-agent: *
+#   Allow: /becoming-catholic
+#   Disallow: /
 User-agent: *
-Disallow:
+Disallow: /
