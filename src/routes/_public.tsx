@@ -19,12 +19,15 @@ import "@/lib/route-shell"
  * Supabase query. `ls src/routes/_public/` is the whole answer to "what is
  * publicly reachable".
  *
- * The one network call this layer makes is the liturgical colour lookup, which
- * runs server-side and reads no application data at all.
+ * This layer makes NO network calls at all. The liturgical colour is pure
+ * arithmetic in the loader, so it is resolved during SSR, serialised with the
+ * route match, and correct on first paint with no flash and no hydration
+ * mismatch. There is no `useQuery` anywhere beneath this route, which means
+ * there is no cache to leak and no anon-key read to intercept.
  */
 export const Route = createFileRoute("/_public")({
     staticData: { shell: "public" },
-    loader: async () => await getSeasonAccent(),
+    loader: () => ({ color: resolveLiturgicalColor() }),
     component: PublicLayout,
     errorComponent: PublicError,
     notFoundComponent: PublicNotFound,
