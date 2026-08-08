@@ -41,6 +41,7 @@ function mapInquiry(row: Record<string, unknown>): Inquiry {
         status: row.status as InquiryStatus,
         statusChangedAt: new Date(row.status_changed_at as string),
         duplicateOfId: (row.duplicate_of_id as string) ?? null,
+        assignedReviewerId: (row.assigned_reviewer_id as string) ?? null,
         reviewedBy: (row.reviewed_by as string) ?? null,
         reviewedAt: row.reviewed_at
             ? new Date(row.reviewed_at as string)
@@ -131,11 +132,14 @@ export function useTriageInquiry() {
             status?: InquiryStatus
             reviewNotes?: string | null
             reviewedBy?: string | null
+            assignedReviewerId?: string | null
         }) => {
             const updates: Record<string, unknown> = {}
             if (input.status !== undefined) updates.status = input.status
             if (input.reviewNotes !== undefined)
                 updates.review_notes = input.reviewNotes
+            if (input.assignedReviewerId !== undefined)
+                updates.assigned_reviewer_id = input.assignedReviewerId
             if (input.reviewedBy !== undefined) {
                 updates.reviewed_by = input.reviewedBy
                 updates.reviewed_at = new Date().toISOString()

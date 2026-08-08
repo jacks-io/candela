@@ -74,6 +74,7 @@ function mapParish(row: Record<string, unknown>): Parish {
         phone: (row.phone as string) ?? null,
         kioskPin: row.kiosk_pin as string,
         kioskTimeoutMs: row.kiosk_timeout_ms as number,
+        defaultReviewerId: (row.default_reviewer_id as string) ?? null,
         createdAt: new Date(row.created_at as string),
     }
 }

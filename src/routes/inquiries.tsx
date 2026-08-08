@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { Clock, Inbox, Mail, Phone } from "lucide-react"
+import { Clock, Inbox, Mail, Phone, UserRound } from "lucide-react"
 import { useMemo, useState } from "react"
 import PageContainer from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
@@ -17,6 +17,7 @@ import {
     useTriageInquiry,
 } from "@/hooks/use-inquiries"
 import { useStages } from "@/hooks/use-stages"
+import { useTeam } from "@/hooks/use-team"
 import { useAuth } from "@/lib/auth"
 import type { Inquiry, InquiryStatus, Participant, TriState } from "@/lib/types"
 import {
@@ -138,6 +139,27 @@ function ageTone(days: number): { label: string; className: string } {
     }
 }
 
+function AssigneeBadge({ id }: { id: string | null }) {
+    const { user } = useAuth()
+    const { data: team } = useTeam(user?.parishId)
+    const who = id ? team?.find((p) => p.id === id) : undefined
+
+    if (!id) {
+        return (
+            <span className="text-destructive bg-destructive/10 inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium">
+                <UserRound size={11} />
+                Unassigned
+            </span>
+        )
+    }
+    return (
+        <span className="text-muted-foreground bg-muted inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium">
+            <UserRound size={11} />
+            {who?.fullName ?? "Assigned"}
+        </span>
+    )
+}
+
 function InquiryCard({ inquiry }: { inquiry: Inquiry }) {
     const age = useMemo(() => ageTone(daysWaiting(inquiry)), [inquiry])
     const needsAttention = inquiry.status === "new"
@@ -177,6 +199,13 @@ function InquiryCard({ inquiry }: { inquiry: Inquiry }) {
                     </div>
                 </div>
                 <div className="flex items-center gap-2">
+                    {/*
+                        An ageing badge with no owner still does not answer the
+                        only question that matters when something has been
+                        sitting for nine days: who is supposed to pick this up?
+                        Assigned on arrival from the parish default reviewer.
+                    */}
+                    <AssigneeBadge id={inquiry.assignedReviewerId} />
                     <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${age.className}`}
                     >

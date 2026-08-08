@@ -29,11 +29,11 @@ fixed, any work done can be lost by a single mistake.
 | [P0](#p0--blockers) | 18 | Data loss, security, or privacy. Active harm to real records or real people. |
 | [P1](#p1--correctness--integrity) | 26 | Wrong behavior, canonical errors, integrity gaps. |
 | [P2](#p2--accessibility--usability) | 18 | Accessibility, usability, error handling. |
-| [P3](#p3--consistency-cleanup--capability) | 28 | Consistency, dead code, missing capability, polish. |
-| **Total** | **90** | |
+| [P3](#p3--consistency-cleanup--capability) | 29 | Consistency, dead code, missing capability, polish. |
+| **Total** | **91** | |
 
 Breakdown by prefix: REL 2 · SEC 8 · DATA 6 · PRIV 2 · DOM 15 · DB 8 · PERM 3 · A11Y 8 · UX 10 ·
-ENG 11 · DEAD 4 · UI 4 · CAP 9.
+ENG 11 · DEAD 4 · UI 4 · CAP 10.
 
 ### Dependency spine
 
@@ -216,6 +216,7 @@ trapping are largely unused — `ui/input`, `ui/label`, `ui/textarea` have **0 i
 | **CAP-2** | **Diocesan Rite of Election submission** — the year's hardest deadline, with no support. | absent | L |
 | **CAP-3** | **Rework cohorts.** Exactly one can be active; there is no defer-to-next-year UI; concurrent English/Spanish cohorts are structurally impossible; viewing a past year disrupts the current one. | `hooks/use-cohorts.ts` | L |
 | **CAP-4** | **Make requirements configurable.** Currently three hardcoded booleans; `seed-requirements.ts` is a demo backfill script, not a definition. Directors need per-parish checklists. | `db/seed-requirements.ts` | L |
+| **CAP-10** | **UI to change an inquiry's assigned reviewer.** Assignment now exists — `inquiries.assigned_reviewer_id`, defaulted on arrival from `parishes.default_reviewer_id` (migration 0015) and shown on each queue card. But it can only be changed in SQL: nothing in the app reassigns an inquiry, and nothing sets the parish default. Needed: a reassign control on the card (staff of that parish only), and a field on Settings → Parish for the default. `useTriageInquiry` already accepts `assignedReviewerId`, so the hook side is done. | `routes/inquiries.tsx`; `routes/settings/index.tsx`; `hooks/use-inquiries.ts` | M |
 | **CAP-5** | **Add bulk actions.** A Rite of Acceptance for 15 people is 15 separate forms today. | absent | M |
 | **CAP-6** | Add makeup sessions, retreat days, and multi-part sessions. | absent | M |
 | **CAP-7** | `attendance.notes` is written by nothing and destroyed by everything. Wire it up or drop the column. | `db/schema.ts` | S |

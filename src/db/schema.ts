@@ -103,6 +103,12 @@ export const parishes = pgTable("parishes", {
     phone: text(),
     kioskPin: text("kiosk_pin").notNull().default("1234"),
     kioskTimeoutMs: integer("kiosk_timeout_ms").notNull().default(5000),
+    /**
+     * Who new inquiries are assigned to on arrival. A column rather than a
+     * constant so a settings screen can change it without a migration when
+     * staff change.
+     */
+    defaultReviewerId: uuid("default_reviewer_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
         .notNull()
         .defaultNow(),
@@ -575,6 +581,13 @@ export const inquiries = pgTable(
         duplicateOfId: uuid("duplicate_of_id"),
 
         // --- review: director-only, never rendered publicly ---
+        // WHO OWNS this inquiry, set on arrival from parishes.default_reviewer_id.
+        // Distinct from reviewedBy, which records who ACTED on it — an
+        // untouched inquiry has an assignee and no reviewer.
+        assignedReviewerId: uuid("assigned_reviewer_id").references(
+            () => profiles.id,
+            { onDelete: "set null" },
+        ),
         reviewedBy: uuid("reviewed_by").references(() => profiles.id, {
             onDelete: "set null",
         }),
