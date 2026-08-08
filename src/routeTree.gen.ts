@@ -14,6 +14,7 @@ import { Route as SessionsRouteImport } from './routes/sessions'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as ParticipantsRouteImport } from './routes/participants'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as InquiriesRouteImport } from './routes/inquiries'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SponsorsIndexRouteImport } from './routes/sponsors/index'
@@ -63,6 +64,11 @@ const ParticipantsRoute = ParticipantsRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InquiriesRoute = InquiriesRouteImport.update({
+  id: '/inquiries',
+  path: '/inquiries',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PublicRoute = PublicRouteImport.update({
@@ -194,6 +200,7 @@ const PublicBecomingCatholicThankYouRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/inquiries': typeof InquiriesRoute
   '/login': typeof LoginRoute
   '/participants': typeof ParticipantsRouteWithChildren
   '/reports': typeof ReportsRoute
@@ -225,6 +232,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/inquiries': typeof InquiriesRoute
   '/login': typeof LoginRoute
   '/reports': typeof ReportsRoute
   '/join': typeof PublicJoinRoute
@@ -255,6 +263,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_public': typeof PublicRouteWithChildren
+  '/inquiries': typeof InquiriesRoute
   '/login': typeof LoginRoute
   '/participants': typeof ParticipantsRouteWithChildren
   '/reports': typeof ReportsRoute
@@ -288,6 +297,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/inquiries'
     | '/login'
     | '/participants'
     | '/reports'
@@ -319,6 +329,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/inquiries'
     | '/login'
     | '/reports'
     | '/join'
@@ -348,6 +359,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_public'
+    | '/inquiries'
     | '/login'
     | '/participants'
     | '/reports'
@@ -381,6 +393,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PublicRoute: typeof PublicRouteWithChildren
+  InquiriesRoute: typeof InquiriesRoute
   LoginRoute: typeof LoginRoute
   ParticipantsRoute: typeof ParticipantsRouteWithChildren
   ReportsRoute: typeof ReportsRoute
@@ -431,6 +444,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/inquiries': {
+      id: '/inquiries'
+      path: '/inquiries'
+      fullPath: '/inquiries'
+      preLoaderRoute: typeof InquiriesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_public': {
@@ -693,6 +713,7 @@ const SponsorsRouteWithChildren = SponsorsRoute._addFileChildren(
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PublicRoute: PublicRouteWithChildren,
+  InquiriesRoute: InquiriesRoute,
   LoginRoute: LoginRoute,
   ParticipantsRoute: ParticipantsRouteWithChildren,
   ReportsRoute: ReportsRoute,

@@ -8,22 +8,34 @@ export const Route = createFileRoute("/login")({
 })
 
 function LoginPage() {
-    const { login } = useAuth()
+    const { login, authError } = useAuth()
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [error, setError] = useState("")
     const [isLoading, setIsLoading] = useState(false)
+
+    // `authError` is the provider's verdict on a session we already hold and
+    // refuse to act on (signed in, no profile row). It is shown until the next
+    // submit, which replaces it with that attempt's own result.
+    const message = error || authError || ""
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault()
         setError("")
         setIsLoading(true)
 
-        const result = await login(email, password)
-        if (result.error) {
-            setError(result.error)
+        try {
+            const result = await login(email, password)
+            setError(result.error ?? "")
+        } catch {
+            // signInWithPassword rejects rather than resolving on a hard
+            // network failure. Without this the button spins forever.
+            setError(
+                "Could not reach the server. Check your internet connection and try again.",
+            )
+        } finally {
+            setIsLoading(false)
         }
-        setIsLoading(false)
     }
 
     return (
@@ -52,9 +64,13 @@ function LoginPage() {
                 {/* Form card */}
                 <div className="animate-fade-up stagger-1 card-float p-6">
                     <form onSubmit={handleSubmit} className="space-y-4">
-                        {error && (
-                            <div className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-                                {error}
+                        {message && (
+                            <div
+                                role="alert"
+                                aria-live="polite"
+                                className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                            >
+                                {message}
                             </div>
                         )}
                         <div>
@@ -70,6 +86,7 @@ function LoginPage() {
                                 placeholder="you@parish.org"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
+                                autoComplete="email"
                                 required
                                 className="w-full rounded-xl border border-input bg-surface-2 px-3 py-2.5 text-sm transition-shadow focus:ring-2 focus:ring-gold/40 focus:outline-none"
                             />
@@ -86,6 +103,7 @@ function LoginPage() {
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
+                                autoComplete="current-password"
                                 required
                                 className="w-full rounded-xl border border-input bg-surface-2 px-3 py-2.5 text-sm transition-shadow focus:ring-2 focus:ring-gold/40 focus:outline-none"
                             />
@@ -103,47 +121,10 @@ function LoginPage() {
                     </form>
                 </div>
 
-                {/* Demo accounts */}
-                <div className="animate-fade-up stagger-2 card-inset p-4">
-                    <p className="mb-2 text-xs font-medium text-muted-foreground">
-                        Demo accounts (password: "password")
-                    </p>
-                    <div className="space-y-1 text-xs text-muted-foreground">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setEmail("director@example.org")
-                                setPassword("password")
-                            }}
-                            className="block w-full rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-1 hover:text-foreground"
-                        >
-                            <span className="font-medium">Director:</span>{" "}
-                            director@example.org
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setEmail("catechist@example.org")
-                                setPassword("password")
-                            }}
-                            className="block w-full rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-1 hover:text-foreground"
-                        >
-                            <span className="font-medium">Catechist:</span>{" "}
-                            catechist@example.org
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setEmail("viewer@example.org")
-                                setPassword("password")
-                            }}
-                            className="block w-full rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-1 hover:text-foreground"
-                        >
-                            <span className="font-medium">Read-only:</span>{" "}
-                            viewer@example.org
-                        </button>
-                    </div>
-                </div>
+                <p className="animate-fade-up stagger-2 text-center text-xs text-muted-foreground">
+                    Accounts are created by invitation. If you have not been
+                    invited yet, ask your parish administrator.
+                </p>
             </div>
         </main>
     )

@@ -6,6 +6,7 @@ import {
     FileBarChart,
     Heart,
     Home,
+    Inbox,
     LogOut,
     Maximize,
     Minimize,
@@ -32,6 +33,7 @@ import { useTheme } from "@/lib/theme"
 
 const navItems = [
     { to: "/", label: "Home", icon: Home },
+    { to: "/inquiries", label: "Inquiries", icon: Inbox },
     { to: "/participants", label: "Participants", icon: Users },
     { to: "/sponsors", label: "Sponsors", icon: Heart },
     { to: "/sessions", label: "Sessions", icon: CalendarDays },

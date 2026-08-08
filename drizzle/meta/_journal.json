@@ -71,6 +71,13 @@
       "when": 1786197662565,
       "tag": "0009_submit_inquiry_function",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1786284000000,
+      "tag": "0010_profile_auth_link",
+      "breakpoints": true
     }
   ]
 }
