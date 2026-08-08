@@ -3,6 +3,7 @@ import { Narthex, NarthexColumn } from "@/components/public/narthex"
 import { ErrorState } from "@/components/ui/error-state"
 import { resolveLiturgicalColor } from "@/lib/liturgical-accent"
 import { PARISH } from "@/lib/public-parish"
+import { resolveParish } from "@/lib/server/resolve-parish"
 import "@/lib/route-shell"
 
 /**
@@ -27,7 +28,15 @@ import "@/lib/route-shell"
  */
 export const Route = createFileRoute("/_public")({
     staticData: { shell: "public" },
-    loader: () => ({ color: resolveLiturgicalColor() }),
+    // The hostname decides which parish this is. Resolved server-side so the
+    // page is correct on first paint rather than flashing one parish's name and
+    // swapping to another. Falls back to the only existing parish for
+    // localhost, previews and the apex — a fallback that must become a 404
+    // before a second parish exists (BACKLOG CAP-11).
+    loader: async () => ({
+        color: resolveLiturgicalColor(),
+        parish: await resolveParish(),
+    }),
     component: PublicLayout,
     errorComponent: PublicError,
     notFoundComponent: PublicNotFound,

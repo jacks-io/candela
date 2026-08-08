@@ -29,11 +29,11 @@ fixed, any work done can be lost by a single mistake.
 | [P0](#p0--blockers) | 18 | Data loss, security, or privacy. Active harm to real records or real people. |
 | [P1](#p1--correctness--integrity) | 26 | Wrong behavior, canonical errors, integrity gaps. |
 | [P2](#p2--accessibility--usability) | 18 | Accessibility, usability, error handling. |
-| [P3](#p3--consistency-cleanup--capability) | 29 | Consistency, dead code, missing capability, polish. |
-| **Total** | **91** | |
+| [P3](#p3--consistency-cleanup--capability) | 34 | Consistency, dead code, missing capability, polish. |
+| **Total** | **96** | |
 
 Breakdown by prefix: REL 2 · SEC 8 · DATA 6 · PRIV 2 · DOM 15 · DB 8 · PERM 3 · A11Y 8 · UX 10 ·
-ENG 11 · DEAD 4 · UI 4 · CAP 10.
+ENG 11 · DEAD 4 · UI 4 · CAP 15.
 
 ### Dependency spine
 
@@ -216,6 +216,11 @@ trapping are largely unused — `ui/input`, `ui/label`, `ui/textarea` have **0 i
 | **CAP-2** | **Diocesan Rite of Election submission** — the year's hardest deadline, with no support. | absent | L |
 | **CAP-3** | **Rework cohorts.** Exactly one can be active; there is no defer-to-next-year UI; concurrent English/Spanish cohorts are structurally impossible; viewing a past year disrupts the current one. | `hooks/use-cohorts.ts` | L |
 | **CAP-4** | **Make requirements configurable.** Currently three hardcoded booleans; `seed-requirements.ts` is a demo backfill script, not a definition. Directors need per-parish checklists. | `db/seed-requirements.ts` | L |
+| **CAP-11** | **Resolve the parish from the hostname.** `parishes.subdomain` + a server-side resolver so `stmichaelparish.candela.church` identifies the tenant. **Partially delivered** — the resolver exists and defaults to St. Michael's. What remains: remove the default so an unknown host 404s instead of silently serving another parish's page. A fallback is correct with one tenant and a data leak with two. | `lib/server/resolve-parish.ts`; `db/schema.ts` | S |
+| **CAP-12** | **Drive parish content from the resolved tenant, not build-time constants.** `PARISH` in `lib/public-parish.ts` compiles St. Michael's name, phone, address and office hours into the bundle. Every parish on a wildcard domain would show St. Michael's phone number. Needs the columns (`email`, `office_hours`, `mass_times_url`, `website_url`) and the public page reading the resolved row. | `lib/public-parish.ts`; `components/public/*`; `db/schema.ts` | M |
+| **CAP-13** | **`submit_inquiry()` must take `parish_id` from the resolved host, not the open cohort.** Today tenancy is inferred from `enrollment_state = 'open'` — correct with one parish, and cross-contaminating the moment two parishes accept sign-ups simultaneously, because the function picks *the* open cohort with no notion of which tenant asked. **This is the one that silently misfiles a real person's inquiry.** | `drizzle/0009_submit_inquiry_function.sql`; `lib/server/inquiry-write.ts` | M |
+| **CAP-14** | **Wildcard domain + parish onboarding.** `*.candela.church` (Pro plan, plus a wildcard CNAME at the registrar — nameservers are third-party, so Vercel cannot create it) so a new parish needs no Vercel or DNS change. Then the onboarding path: create parish, pick subdomain, seed stages, invite the director. | Vercel project; `routes/settings/*` | M |
+| **CAP-15** | **Cross-tenant verification as a test, not a one-off.** SEC-4 was proven with two disposable parishes and a real JWT, by hand. That proof should be a suite that runs in CI: parish A cannot read, insert, update or delete parish B's rows across all ten tables, and an inquiry submitted on A's host never lands on B. Multi-tenancy failures are silent and only visible from the other tenant's seat. | new test suite | M |
 | **CAP-10** | **UI to change an inquiry's assigned reviewer.** Assignment now exists — `inquiries.assigned_reviewer_id`, defaulted on arrival from `parishes.default_reviewer_id` (migration 0015) and shown on each queue card. But it can only be changed in SQL: nothing in the app reassigns an inquiry, and nothing sets the parish default. Needed: a reassign control on the card (staff of that parish only), and a field on Settings → Parish for the default. `useTriageInquiry` already accepts `assignedReviewerId`, so the hook side is done. | `routes/inquiries.tsx`; `routes/settings/index.tsx`; `hooks/use-inquiries.ts` | M |
 | **CAP-5** | **Add bulk actions.** A Rite of Acceptance for 15 people is 15 separate forms today. | absent | M |
 | **CAP-6** | Add makeup sessions, retreat days, and multi-part sessions. | absent | M |

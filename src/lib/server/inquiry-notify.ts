@@ -45,6 +45,15 @@ const FROM_ACK = `${PARISH.name} <hello@candela.church>`
 type NotifyResult = "sent" | "skipped" | "failed"
 
 function apiKey(): string | null {
+    // Explicit kill switch, checked BEFORE the key.
+    //
+    // Absent-key already means "skip", so an environment with no RESEND_API_KEY
+    // sends nothing. This exists for the other case: a key IS configured and
+    // sending must stop anyway — a first deploy, a flood, a bad send. Turning
+    // it off by deleting the key loses the credential; a flag is reversible and
+    // greppable, and "why did nobody get emailed" has a findable answer.
+    if (process.env.INQUIRY_EMAIL_DISABLED === "true") return null
+
     const key = process.env.RESEND_API_KEY
     return key && key.length > 0 ? key : null
 }

@@ -10,6 +10,19 @@ import tailwindcss from "@tailwindcss/vite"
 import { nitro } from "nitro/vite"
 
 const config = defineConfig({
+    server: {
+        /**
+         * Vite rejects requests whose Host header it does not recognise — DNS
+         * rebinding protection, and correct by default. But tenancy is resolved
+         * FROM the hostname, so testing multi-parish behaviour locally means
+         * sending `Host: <parish>.candela.church` at a dev server on localhost.
+         *
+         * Scoped to the product domain rather than `true`: allowing any host
+         * would disable the protection outright, and dev servers do get exposed
+         * on shared networks.
+         */
+        allowedHosts: [".candela.church"],
+    },
     plugins: [
         devtools(),
         tsconfigPaths({ projects: ["./tsconfig.json"] }),
