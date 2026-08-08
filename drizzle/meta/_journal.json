@@ -75,8 +75,29 @@
     {
       "idx": 10,
       "version": "7",
-      "when": 1786284000000,
+      "when": 1786197762565,
       "tag": "0010_profile_auth_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1786197862565,
+      "tag": "0011_rls_all_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1786201512937,
+      "tag": "0012_ledger_sanity_probe",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1786201566504,
+      "tag": "0013_restore_scoped_delete",
       "breakpoints": true
     }
   ]

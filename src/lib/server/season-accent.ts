@@ -106,7 +106,13 @@ export const getSeasonAccent = createServerFn({ method: "GET" }).handler(
     async (): Promise<SeasonAccent> => {
         try {
             return { color: await resolveColor() }
-        } catch {
+        } catch (error) {
+            // Dev only. This runs on every render of the public page, and the
+            // liturgical accent is ornament — a failure here must be quiet in
+            // production, not noise in the parish's server logs.
+            if (import.meta.env.DEV) {
+                console.error("[season-accent] falling back to gold:", error)
+            }
             return { color: null }
         }
     },

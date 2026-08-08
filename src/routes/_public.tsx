@@ -1,9 +1,9 @@
 import { createFileRoute, Outlet, useMatches } from "@tanstack/react-router"
 import { Narthex, NarthexColumn } from "@/components/public/narthex"
 import { ErrorState } from "@/components/ui/error-state"
+import { resolveLiturgicalColor } from "@/lib/liturgical-accent"
 import { PARISH } from "@/lib/public-parish"
 import "@/lib/route-shell"
-import { getSeasonAccent } from "@/lib/server/season-accent"
 
 /**
  * The public layer.

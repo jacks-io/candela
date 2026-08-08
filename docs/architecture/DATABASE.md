@@ -12,11 +12,11 @@
 |---|---|---|
 | Data is mock-only | **False.** All 12 query hooks issue real `supabase.from(...)` calls | `src/hooks/*.ts` — every file imports `@/lib/supabase` |
 | `src/lib/mock-data.ts` powers the app | **False.** It is dead code — imported by zero files | `grep -rn "mock-data" src/` → no matches |
-| DB "schema defined, not connected" | **False.** 3 migrations applied, RLS script run, DB functions installed | `drizzle/meta/_journal.json`, `src/db/setup-rls.ts`, `src/db/setup-functions.ts` |
+| DB "schema defined, not connected" | **False.** 11 migrations applied, RLS enforced by migration, DB functions installed | `drizzle/meta/_journal.json`, `drizzle/0011_rls_all_tables.sql`, `src/db/setup-functions.ts` |
 | 9 tables | **False.** 10 tables — `cohorts` was added in migration `0001` | `src/db/schema.ts:323` |
-| Auth is mock | **True — and this is the load-bearing security fact.** `src/lib/auth.tsx` is a localStorage shim with hardcoded passwords | `src/lib/auth.tsx:14-42` |
+| Auth is mock | **No longer true.** SEC-3 landed: `src/lib/auth.tsx` is real Supabase Auth, so `auth.uid()` is populated | `src/lib/auth.tsx` |
 
-The single most important consequence: **because app auth is mocked, `auth.uid()` is `NULL` for every request the app makes.** No real RLS policy keyed on the JWT could ever pass. That is why `setup-rls.ts` installs `USING (true) WITH CHECK (true)` on all ten tables — which makes RLS *present but inert*. The Supabase **anon key alone grants full read/write/delete on every row of PII in the database**, including addresses, birthdates, marriage/annulment status, and sacramental records. See [§6 Row Level Security](#6-row-level-security) and [§14 Risks](#14-risks).
+**Corrected 2026-08-08.** This paragraph used to say that the anon key alone granted full read/write/delete on every row of PII. That was true, and was in fact *worse* than described — RLS was not merely inert, it was **off**, with `anon` holding `TRUNCATE` on all ten tables. Both halves are now closed: SEC-3 gave the app real Supabase Auth so `auth.uid()` resolves, and SEC-4 (`drizzle/0011_rls_all_tables.sql`) enabled RLS, wrote parish- and role-scoped policies, and revoked every `anon` grant. `anon` can no longer read, write or truncate any table. See [§6 Row Level Security](#6-row-level-security) and [§14 Risks](#14-risks).
 
 ---
 
@@ -543,9 +543,9 @@ The tenant is a **parish**. `parishes.id` is the discriminator.
 
 ### How tenancy is enforced today
 
-**It largely isn't.** Enforcement should live in two places; both are open.
+**As of `drizzle/0011_rls_all_tables.sql`, the database enforces it; the application still does not.**
 
-**(a) Database — RLS.** All ten policies are `USING (true) WITH CHECK (true)` (`src/db/setup-rls.ts:34`). The database imposes zero tenant isolation. See §6.
+**(a) Database — RLS. Enforced.** *This paragraph previously read "All ten policies are `USING (true) WITH CHECK (true)`… the database imposes zero tenant isolation", which was false in both directions — there were no policies and RLS was off entirely. Corrected 2026-08-08 with §6.* Every table is now scoped to `auth_parish_id()`, and the three leaf tables (`attendance`, `sacraments_received`, `stage_transitions`) are scoped through `participants`. A director of a second parish sees zero rows of the first parish's data, verified with a real JWT. See §6.
 
 **(b) Application — query filters.** Only a minority of hooks scope by parish at all:
 
@@ -639,63 +639,147 @@ Two prerequisites, in order:
 
 ## 6. Row Level Security
 
-### 6.1 What is actually installed
+> **CORRECTED 2026-08-08 (BACKLOG SEC-4).** Everything this section previously
+> said was wrong, and wrong in the direction that understated the danger. It
+> described ten tables with RLS *enabled* behind a placeholder
+> `USING (true) WITH CHECK (true)` policy, and concluded the effect was
+> "identical to RLS disabled". The live database was checked directly before
+> writing this replacement: `pg_class.relrowsecurity` was **`false` on all ten
+> tables** and `pg_policies` held **zero rows** for them. `src/db/setup-rls.ts`
+> had never been run against this project. So there was no RLS and no policy —
+> only Supabase's default grants, which gave `anon` **`SELECT, INSERT, UPDATE,
+> DELETE, TRUNCATE, REFERENCES, TRIGGER`** on every one.
+>
+> The practical difference matters: a permissive policy still leaves RLS *on*,
+> and RLS blocks nothing about `TRUNCATE` either way — but the earlier text led
+> a reader to believe the only fix needed was better policies. It was not. Any
+> visitor holding the browser-bundled anon key could have run
+> `TRUNCATE participants` and destroyed 161 parishioner records and 1250
+> attendance rows in one statement, with no policy able to stop it.
+>
+> The section below describes the state after `drizzle/0011_rls_all_tables.sql`.
+> The lesson worth keeping: **this document was believed for months and was
+> false.** Verify posture against `pg_class`, `pg_policies` and
+> `information_schema.role_table_grants`, never against prose.
 
-`src/db/setup-rls.ts` is 51 lines and does exactly one thing, in a loop over all ten tables (`setup-rls.ts:15-37`):
+### 6.1 What is installed
 
-```sql
-ALTER TABLE <table> ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS "Allow all for dev" ON <table>;
-CREATE POLICY "Allow all for dev" ON <table>
-    FOR ALL USING (true) WITH CHECK (true);
-```
+RLS now lives in journalled migrations, where it appears in a diff and is
+applied by `pnpm db:migrate`:
 
-The file's own comment is candid (`setup-rls.ts:13-14`):
+| Migration | Covers |
+|---|---|
+| `drizzle/0006_inquiries_rls.sql` | `inquiries`, plus the `auth_parish_id()` / `auth_role()` helpers |
+| `drizzle/0007_revoke_excess_inquiries_grants.sql` | removes `DELETE, TRUNCATE, REFERENCES, TRIGGER` from `authenticated` on `inquiries` |
+| `drizzle/0011_rls_all_tables.sql` | the other ten tables — grants, RLS, and all policies |
 
-```ts
-// For development, allow full access via anon key
-// TODO: Add proper RLS policies before production
-```
+`src/db/setup-rls.ts` **is retired and now refuses to run.** Executing it would
+have recreated a `FOR ALL USING (true) WITH CHECK (true)` policy with no `TO`
+clause; because permissive policies are OR-ed, that single policy would have
+re-opened all ten tables to `anon` alongside the correct ones, with no error and
+no failing test.
 
-### 6.2 Policy inventory
+### 6.2 Grants — the outer boundary
 
-| # | Table | Policy | Command | Role | `USING` | `WITH CHECK` | What it permits | Source |
-|---|---|---|---|---|---|---|---|---|
-| 1 | `parishes` | `Allow all for dev` | `ALL` | `PUBLIC` (unspecified ⇒ all roles) | `true` | `true` | Any client with the anon key may read, insert, update, delete every parish — **including rewriting `kiosk_pin`** | `setup-rls.ts:16,34` |
-| 2 | `profiles` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | **Privilege escalation:** any client may `UPDATE profiles SET role='director'` on any row, or insert a profile for an arbitrary UUID | `setup-rls.ts:17,34` |
-| 3 | `stages` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | Full CRUD on any parish's pipeline | `setup-rls.ts:18,34` |
-| 4 | `participants` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | **Full read of names, addresses, phones, birthdates, denominations, marriage/annulment status, and free-text pastoral notes for every person in the system.** Plus unrestricted update and delete | `setup-rls.ts:19,34` |
-| 5 | `sponsors` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | Full read/write of sponsor PII | `setup-rls.ts:20,34` |
-| 6 | `sacraments_received` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | **Full read/write of sacramental records** — canonical parish records, arbitrarily forgeable | `setup-rls.ts:21,34` |
-| 7 | `sessions` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | Full CRUD | `setup-rls.ts:22,34` |
-| 8 | `attendance` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | Full CRUD — including mass-deleting attendance history | `setup-rls.ts:23,34` |
-| 9 | `stage_transitions` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | **The audit log is writable and deletable by anyone.** No tamper-evidence | `setup-rls.ts:24,34` |
-| 10 | `cohorts` | `Allow all for dev` | `ALL` | `PUBLIC` | `true` | `true` | Full CRUD | `setup-rls.ts:25,34` |
+PostgREST exposes exactly what is granted, so the grant is checked before any
+policy is consulted. On all eleven tables (`inquiries` included):
 
-### 6.3 Rigorous assessment
+| Role | Privileges |
+|---|---|
+| `anon` | **none** — no grant and no policy. Absence is the enforcement. |
+| `authenticated` | `SELECT, INSERT, UPDATE` only |
+| `service_role` | full (bypasses RLS; server-only — every caller must be authenticated first, BACKLOG SEC-5) |
 
-**Are there tables with no policies?** No — all ten tables in the schema are covered by the loop (`setup-rls.ts:15-26`), and the list is complete against `src/db/schema.ts`. If a table were added to `schema.ts` without being added to that array, it would be RLS-*disabled* by default (Drizzle does not enable RLS on `pgTable`, confirmed by `"isRLSEnabled": false` on every table in `drizzle/meta/0002_snapshot.json`) and would therefore be **fully exposed through PostgREST**. The array is a manually-maintained duplicate of the schema — a foot-gun with no test guarding it.
+`DELETE` and `TRUNCATE` are revoked from `authenticated` everywhere.
 
-**Is RLS enabled-but-unpoliced (deny-all)?** No. Every table has exactly one permissive `FOR ALL` policy.
+**`TRUNCATE` bypasses row level security entirely.** Enabling RLS does not
+restrain it; only revoking the privilege does. That is why the `REVOKE`
+statements in `0011` are half the fix and not housekeeping.
 
-**Is RLS disabled (expose-all)?** Not literally — but the effect is identical. A single `FOR ALL USING (true) WITH CHECK (true)` policy granted to `PUBLIC` is functionally equivalent to `DISABLE ROW LEVEL SECURITY`, except that it produces a green checkmark in the Supabase dashboard's "RLS enabled" column. **This is worse than disabled RLS**, because Supabase's linter and the dashboard both report the table as protected. The security posture looks compliant and is not.
+Note that `REVOKE ... FROM PUBLIC` does **not** remove a role-specific grant.
+Supabase's `ALTER DEFAULT PRIVILEGES` grants to the *named* roles `anon` and
+`authenticated`, so both must be revoked by name — the lesson `0007` had to
+learn after `0006` revoked only from `PUBLIC`.
 
-**Role targeting.** `CREATE POLICY ... FOR ALL USING (true)` with no `TO` clause defaults to `TO PUBLIC`, which in Supabase includes `anon` (unauthenticated) as well as `authenticated`. **No login is required.** Anyone holding `VITE_SUPABASE_ANON_KEY` — which is compiled into the client bundle and served to every visitor by design — has full CRUD on all ten tables.
+### 6.3 Policy inventory
 
-**Compounding factor: there is no real authentication in front of it.** `src/lib/auth.tsx` checks a password against a hardcoded array (`auth.tsx:14-42`, `125-129`) and stores the "session" as plain JSON in `localStorage` (`auth.tsx:136`). It never calls `supabase.auth`. The route guard (`src/routes/__root.tsx:122-132`) is a client-side `navigate()` — cosmetic. So the complete access-control stack protecting this PII is:
+Thirty policies across the ten tables, every one scoped `TO authenticated`.
+**No policy anywhere names `anon`, and none omits the `TO` clause** — a policy
+without one is granted to `PUBLIC`, which on Supabase includes `anon`.
 
-1. A client-side redirect, bypassed by deleting a `useEffect` or setting one `localStorage` key.
-2. An RLS policy that returns `true`.
+| Table | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| `parishes` | own parish | — | director, coordinator | — |
+| `profiles` | own row, or own parish | — (service_role only) | self, or director/coordinator — role changeable by **director only** | — |
+| `stages` | own parish | director, coordinator | director, coordinator | — |
+| `cohorts` | own parish | director, coordinator | director, coordinator | — |
+| `participants` | own parish | director, coordinator, catechist | director, coordinator, catechist | — |
+| `sponsors` | own parish | director, coordinator, catechist | director, coordinator, catechist | — |
+| `sessions` | own parish | director, coordinator, catechist | director, coordinator, catechist | — |
+| `attendance` | via `participants` | via `participants` **and** `sessions` | via `participants` and `sessions` | — |
+| `sacraments_received` | via `participants` | director, coordinator, catechist | director, coordinator, catechist | — |
+| `stage_transitions` | via `participants` | `recorded_by = auth.uid()`, non-readonly | **none — append-only** | — |
 
-There is no server-side check anywhere in the read path.
+Points worth knowing:
 
-**Partial real auth exists and makes this inconsistency sharper.** `src/routes/auth/callback.tsx` implements a genuine Supabase invite-acceptance flow (`callback.tsx:32`, `84-105`), and `src/lib/server/invite-team-member.ts` creates real `auth.users` rows. So the system creates real auth identities that the login page then ignores.
+* **`profiles` is the keystone.** `auth_role()` and `auth_parish_id()` both read
+  it, so every other policy is only as strong as this one. Previously `anon`
+  could run `UPDATE profiles SET role = 'director'`. RLS cannot compare the old
+  and new value of a column on its own, so `profile_update_allowed()`
+  (`SECURITY DEFINER`, one row, one boolean) is called from the `WITH CHECK`
+  clause. A coordinator promoting themselves is rejected; so is moving a profile
+  to another parish, and so is a role outside the four known values.
+  There is deliberately **no INSERT policy**: profiles are created only by
+  `inviteTeamMember` with the service-role key, which creates the auth user
+  first, so a browser client can never mint an identity.
+* **`readonly` appears in no `USING` or `WITH CHECK` clause anywhere.** It can
+  read and nothing else.
+* **`attendance` requires both ends in the caller's parish.** §4 notes the table
+  has two tenancy paths that nothing forces to agree; the write policies close
+  that by checking the participant *and* the session.
+* **`stage_transitions` has no UPDATE and no DELETE policy**, so a recorded
+  transition cannot be rewritten or erased from the browser. Its `recorded_by`
+  is pinned to `auth.uid()`, which is BACKLOG SEC-7 enforced for that table.
+* **A denying `USING` clause returns zero rows, not an error.** A `readonly`
+  user's `UPDATE` reports success from PostgREST and changes nothing. Verify
+  writes by re-reading the row, not by checking for an error.
 
-**Verdict: RLS is present, complete in coverage, and worth nothing.** It is a placeholder that must be replaced before any real participant data is entered. Treat the current database as public.
+### 6.4 Verification
 
-### 6.4 Function-level exposure
+Verified with real JWTs after applying `0011`, not by reading the SQL:
 
-`resolve_unmarked_attendance()` is created `SECURITY DEFINER` (`src/db/setup-functions.ts:17`) with no `REVOKE`, so `EXECUTE` defaults to `PUBLIC`. Any anon client can invoke it via `POST /rest/v1/rpc/resolve_unmarked_attendance` — as the app itself does (`src/lib/resolve-attendance.ts:9`). It performs a global, unscoped `UPDATE` across all parishes. See §7.
+* `anon`, using the key that ships in the browser bundle, gets `42501` on
+  `SELECT`, `INSERT`, `UPDATE` and `DELETE` for all ten tables;
+  `has_table_privilege('anon', …)` is `false` for all seven privileges on all
+  ten; and a live `SET ROLE anon; TRUNCATE participants` is denied.
+* `relrowsecurity` is `true` on all ten; all 30 policies report
+  `roles = {authenticated}` and none `{public}`.
+* A director sees only their own parish; a director of a second parish sees
+  0 of the 161 participants; cross-parish `INSERT` is rejected in both
+  directions.
+* A `readonly` user cannot insert, and their updates affect 0 rows.
+* A coordinator cannot change any role, including their own.
+
+Re-run these checks whenever a table is added. The `ensure_rls` event trigger
+enables RLS on new tables automatically, but **it does not write policies and
+does not revoke the default `anon` grants** — a new table is therefore
+RLS-enabled, policy-free, and still granted to `anon`.
+
+### 6.5 Function-level exposure
+
+`resolve_unmarked_attendance()` was `SECURITY DEFINER` with `EXECUTE` defaulting
+to `PUBLIC`, with no `SET search_path`, and its `UPDATE` was global across every
+parish — so an anonymous `POST /rest/v1/rpc/resolve_unmarked_attendance` would
+have rewritten attendance rows everywhere, bypassing all of §6.3 because
+`SECURITY DEFINER` ignores RLS. `0011` pins its `search_path`, scopes the
+`UPDATE` to `auth_parish_id()`, fails closed when that is NULL, and revokes
+`EXECUTE` from `PUBLIC` and `anon`. Verified: anon gets `42501`. See §7.
+
+Current function ACLs: `auth_parish_id`, `auth_role`,
+`profile_update_allowed`, `resolve_unmarked_attendance` and `promote_inquiry`
+are `authenticated` + `service_role`; `submit_inquiry`, `purge_inquiries` and
+`link_profile_to_auth_user` are `service_role` only. No function in `public` is
+executable by `anon`.
 
 ---
 
@@ -851,7 +935,7 @@ Configured by `drizzle.config.ts:6-13`: schema `./src/db/schema.ts`, out `./driz
 
 **Rule for this project going forward:** `db:generate` → review the `.sql` → commit → `db:migrate`. Treat `db:push` as forbidden outside a throwaway local database, and add it to the team's review checklist.
 
-**Also note:** `package.json:14-25` defines scripts for the five drizzle-kit commands and `db:seed`, but **no scripts for `seed-data.ts`, `seed-profiles.ts`, `seed-requirements.ts`, `setup-rls.ts`, or `setup-functions.ts`.** Those must be invoked as `pnpm tsx src/db/<file>.ts`, which is undocumented anywhere. See §11.
+**Also note:** `package.json:14-25` defines scripts for the five drizzle-kit commands and `db:seed`, but **no scripts for `seed-data.ts`, `seed-profiles.ts`, `seed-requirements.ts`, or `setup-functions.ts`.** Those must be invoked as `pnpm tsx src/db/<file>.ts`, which is undocumented anywhere. See §11.
 
 ---
 
@@ -868,7 +952,7 @@ Four seed scripts plus two setup scripts, none of which are wired into `package.
 | `src/db/seed-data.ts` | `pnpm tsx src/db/seed-data.ts` | 2 cohorts, 12 sponsors, 18 participants, 10 sessions, ~140 attendance, transitions, sacraments | **Yes, but destructively** |
 | `src/db/seed-requirements.ts` | `pnpm tsx src/db/seed-requirements.ts` | Backfills marriage/interview/birth-cert/proof flags | **Yes** |
 | `src/db/setup-functions.ts` | `pnpm tsx src/db/setup-functions.ts` | `resolve_unmarked_attendance()` | **Yes** (`create or replace`) |
-| `src/db/setup-rls.ts` | `pnpm tsx src/db/setup-rls.ts` | RLS + 10 dev policies | **Yes** (`drop policy if exists`) |
+| `src/db/setup-rls.ts` | **retired — refuses to run** | nothing; RLS ships in `drizzle/0011_rls_all_tables.sql` | n/a |
 
 All six open their own `pg.Pool` / `drizzle()` against `DATABASE_URL` after `config({ path: [".env.local", ".env"] })`, independent of `src/db/index.ts`.
 
@@ -908,7 +992,6 @@ Two serious problems:
 ```
 db:migrate                      # tables must exist
   → setup-functions.ts          # order-independent
-  → setup-rls.ts                # order-independent
   → seed.ts                     # parish + stages (nothing else works without stages)
   → seed-profiles.ts            # needs a parish
   → seed-data.ts                # needs stages + the DIRECTOR profile (FK on recorded_by)
@@ -922,7 +1005,7 @@ Hard dependencies the scripts assert themselves: `seed-data.ts:71-73` throws `"N
 | Script | Twice? | Consequence |
 |---|---|---|
 | `setup-functions.ts` | **Yes** | `create or replace` |
-| `setup-rls.ts` | **Yes** | `drop policy if exists` then recreate |
+| `setup-rls.ts` | n/a | retired; exits with an error. RLS is applied by `pnpm db:migrate` |
 | `seed.ts` | **No** | Duplicate parish + duplicate 9 stages. `seed-profiles.ts` then picks an arbitrary one via `.limit(1)` |
 | `seed-profiles.ts` | **Yes** | `onConflictDoUpdate` on `id` |
 | `seed-data.ts` | **Yes, destructively** | Wipes all domain data (globally) and regenerates. Never on real data |
@@ -1385,11 +1468,16 @@ Creates `resolve_unmarked_attendance()`. **Before production**, apply the harden
 
 ### Step 8 — Apply RLS
 
-```bash
-pnpm tsx src/db/setup-rls.ts
-```
+**Nothing to do — RLS is applied by Step 6 (`pnpm db:migrate`).**
 
-> **⚠ This installs `USING (true) WITH CHECK (true)` on all ten tables — i.e. no protection whatsoever (§6).** It is acceptable *only* for a local or throwaway database containing no real personal data. **Do not run this against any database that will hold real participant records.** For production, land Supabase Auth first, then apply the policies sketched in §5.
+> This step previously read `pnpm tsx src/db/setup-rls.ts`. **Do not run that.**
+> It is retired and now exits with an error. It installed
+> `FOR ALL USING (true) WITH CHECK (true)` with no `TO` clause on all ten
+> tables, granting full CRUD to `anon` — and because permissive policies are
+> OR-ed, running it against a migrated database would silently re-open every
+> table alongside the correct policies. RLS now ships in
+> `drizzle/0006_inquiries_rls.sql`, `0007`, and `0011_rls_all_tables.sql`.
+> See §6.
 
 ### Step 9 — Seed
 
@@ -1425,7 +1513,6 @@ Nothing documents steps 7-9's invocations. Add:
 
 ```json
 "db:setup-functions": "tsx src/db/setup-functions.ts",
-"db:setup-rls":       "tsx src/db/setup-rls.ts",
 "db:seed-profiles":   "tsx src/db/seed-profiles.ts",
 "db:seed-data":       "tsx src/db/seed-data.ts",
 "db:seed-requirements": "tsx src/db/seed-requirements.ts"
@@ -1473,7 +1560,7 @@ Severity: **S1** = exploitable now with real consequences · **S2** = correctnes
 
 | # | Sev | Issue | Evidence | Recommendation |
 |---|---|---|---|---|
-| 1 | **S1** | **RLS is theatre. The anon key grants full CRUD on all PII to anyone.** Every table has one policy: `FOR ALL USING (true) WITH CHECK (true)`, granted to `PUBLIC` (which includes `anon`). The anon key ships in the client bundle by design. Anyone who loads the site can dump every participant's name, address, phone, birthdate, denomination, marriage/annulment status and pastoral notes — or delete them | `src/db/setup-rls.ts:29-35`; `src/lib/supabase.ts:3-6` | Treat the current database as public — do not enter real data until fixed. Land Supabase Auth, then apply the §5 policies. Rotate the anon key afterwards |
+| 1 | **S1** | ~~**RLS is theatre. The anon key grants full CRUD on all PII to anyone.**~~ **CLOSED 2026-08-08 by SEC-3 + SEC-4.** The original entry understated it: RLS was not enabled at all, and `anon` held `TRUNCATE` on every table — one statement from destroying 161 participant records. `drizzle/0011_rls_all_tables.sql` enabled RLS on all ten, wrote 30 policies all scoped `TO authenticated`, and revoked every `anon` grant. Verified with a real JWT: `anon` gets `42501` on every table. **The anon key should still be rotated (SEC-1)** — it was public while the database was open | `drizzle/0011_rls_all_tables.sql`; §6.4 | — |
 | 2 | **S1** | **PII of real people, possibly minors, sits behind that non-policy.** `participants` holds full name, home address, phone, email, `date_of_birth`, `denomination_of_origin` (GDPR Art. 9 special-category), `marriage_status` including `divorced`/`annulled`/`convalidation_needed`, and unbounded free-text `notes`. `sacraments_received` holds sacramental register data. **Confirmation candidates are commonly 13-17 years old**, and nothing in the schema or UI restricts `date_of_birth` to adults or flags minors for parental-consent handling | `src/db/schema.ts:136-184`, `215-232`; `types.ts:113-134` | Fix #1 first. Then: classify minors explicitly (a computed `is_minor` or an explicit guardian-consent flag); restrict `marriage_status`, `notes` and `date_of_birth` to `director`/`coordinator` via column-level grants or a restricted view; define a retention policy; document a subject-access/erasure procedure. Consider `pgcrypto` for `notes` |
 | 3 | **S1** | **Authentication is a client-side fiction.** `src/lib/auth.tsx` compares against a hardcoded array of three users with the password `"password"` and stores the session as plain JSON in `localStorage`. The route guard is a `useEffect` + `navigate()`. `parishId` and `role` are read from that localStorage blob and sent to the server as insert values | `src/lib/auth.tsx:14-42`, `125-137`; `src/routes/__root.tsx:122-132`; `use-participants.ts:153` | Replace with `supabase.auth.signInWithPassword`. A real auth flow already exists for invites (`src/routes/auth/callback.tsx:32-105`) — finish it. Never trust client-supplied `parish_id`, `role`, `created_by`, or `recorded_by` |
 | 4 | **S1** | **Three unauthenticated server endpoints hold the service-role key.** `inviteTeamMember`, `updateTeamMember`, `removeTeamMember` validate input shape with Zod but perform **no caller authorisation** — each carries a `// TODO: When real auth is added, validate the caller's session`. Anyone who can POST can invite themselves into any parish, promote any account to `director`, or delete any user. `updateTeamMember` even permits assigning `director`, which `inviteTeamMember` deliberately forbids | `src/lib/server/invite-team-member.ts:18-25`; `src/lib/server/manage-team-member.ts:11`, `19-24`, `52-58` | Add a session check at the top of each handler: read the caller's JWT, load their profile, assert `role ∈ {director, coordinator}` **and** `profile.parish_id === input.parishId`. Remove `director` from `updateMemberInput`'s enum |
@@ -1491,7 +1578,7 @@ Severity: **S1** = exploitable now with real consequences · **S2** = correctnes
 | 16 | **S2** | **`updated_at` is unreliable.** No trigger; `$onUpdateFn` only fires through Drizzle, which is never used at runtime. Three of the app's write paths (kiosk, `useUpdateSingleAttendance`, `useRecordTransition`) update rows without touching it. Values that are set come from the browser clock | `schema.ts:117,183,268`; `use-participants.ts:211`; `use-sponsors.ts:93`; `use-sessions.ts:139` | Add the `set_updated_at()` trigger from §11.6 and remove the manual assignments |
 | 17 | **S2** | **`profiles.id` has no FK to `auth.users(id)`.** Auth users and profiles can diverge in both directions; deleting a user in the Supabase dashboard orphans the profile row | `schema.ts:45`; `0000_glamorous_naoko.sql:46-53`; `seed-profiles.ts:23-45` creates 3 profiles with no auth users | Hand-write a migration: `ALTER TABLE profiles ADD CONSTRAINT profiles_id_fk FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;` (Drizzle can't express this — it must be a manual `.sql`) |
 | 18 | **S2** | **`useCreateSponsor` writes to a query key nothing reads.** `setQueryData(["sponsors"], …)` while `useSponsors` reads `["sponsors", { cohortId }]`. `setQueryData` needs an exact key match, so **new sponsors don't appear in the list** | `use-sponsors.ts:69` vs. `use-sponsors.ts:7` | Replace with `invalidateQueries({ queryKey: ["sponsors"] })` |
-| 19 | **S2** | **Kiosk PIN is stored and compared in plaintext, defaults to `1234`, and is world-writable.** `parishes.kiosk_pin` is readable and updatable by any anon client under the current policies | `schema.ts:24`; `setup-rls.ts:16` | Store a hash; compare in a `SECURITY DEFINER` RPC; force a change from the default on first setup; restrict `parishes` writes to `director` |
+| 19 | **S2** | **Kiosk PIN is stored and compared in plaintext and still defaults to `1234`.** No longer world-writable: SEC-4 restricts `parishes` UPDATE to director/coordinator of that parish and removes `anon` entirely, so the remaining risk is plaintext storage and the default value, not anonymous rewriting | `schema.ts:24`; §6.3 | Store a hash; compare in a `SECURITY DEFINER` RPC; force a change from the default on first setup |
 | 20 | **S3** | **`participants.cohort_year` is free text, not an FK to `cohorts`.** Cohorts are joined by string equality across the app. A typo ("2025-26" vs "2025-2026") silently partitions a roster | `schema.ts:158`; `use-participants.ts:22`, `284`; `use-walk-in.ts:49` | Add `cohort_id uuid REFERENCES cohorts(id)`, backfill by name match, then drop `cohort_year` |
 | 21 | **S3** | **No default `staleTime`; `QueryClient` is constructed bare.** Every query refetches on every mount and window focus — eight simultaneous refetches on the dashboard, including the unbounded attendance query | `src/integrations/tanstack-query/root-provider.tsx:15` | Set the global defaults in §10.4 |
 | 22 | **S3** | **`cohorts.is_active` uniqueness is enforced only by two-statement application code.** Concurrent activation or a mid-sequence failure leaves zero or several active cohorts, and every cohort-scoped view then misbehaves | `use-cohorts.ts:39-45`, `69-81` | `CREATE UNIQUE INDEX cohorts_one_active_per_parish ON cohorts (parish_id) WHERE is_active;` |
@@ -1558,7 +1645,7 @@ Severity: **S1** = exploitable now with real consequences · **S2** = correctnes
 ### Recommended documentation actions
 
 1. **Delete `docs/SCHEMA.md`** and replace it with a pointer to this file. Keeping two hand-maintained schema documents guarantees they diverge again; this one at least cites line numbers so drift is detectable.
-2. **Correct `README.md` lines 60, 63, 136, 142, 175** as a priority — the "mock data / not connected" framing is why a returning developer would not realise that live PII sits behind a `USING (true)` policy.
+2. **Correct `README.md` lines 60, 63, 136, 142, 175** as a priority — the "mock data / not connected" framing is why a returning developer would not realise the database holds live parishioner PII. (RLS itself is fixed — see §6 — but the README still misdescribes the data layer.)
 3. **Add a `⚠ SECURITY` banner to the README** stating that RLS is currently permissive and the database must not receive real participant data until risks #1-#4 are closed.
 4. **Correct the demo-account table** (`README.md:16-20`) — two of three emails are wrong, and the real ones are personal addresses that should be replaced with `@example.org` (risk #27).
 5. **Add the missing `package.json` scripts** (§12 step 10) so the setup runbook is executable rather than archaeological.
