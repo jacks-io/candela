@@ -23,37 +23,60 @@ import {
     type InquiryValues,
     validateInquiry,
 } from "@/lib/schemas/inquiry"
+import {
+    issueInquiryFormToken,
+    submitInquiry,
+} from "@/lib/server/submit-inquiry"
 import { cn } from "@/lib/utils"
 import { writeReceipt } from "./receipt"
 
 /* ────────────────────────────────────────────────────────────────────────────
-   SUBMISSION — STUB
+   SUBMISSION
 
-   ⚠️ This does NOT write to any database, does NOT call Supabase, and does NOT
-   call a server function. It exists so the pending, error and success states
-   are real enough to critique.
+   The browser never talks to Supabase from this route. The anon key ships in
+   the client bundle, and `inquiries` is closed to `anon` entirely — no grant,
+   no policy, no EXECUTE on `submit_inquiry()` (README.md D4 / C1). Everything
+   goes through the `submitInquiry` server function, which owns the honeypot,
+   the signed dwell token, the rate limiter and the server-derived tenancy.
 
-   TODO(Wave 3): replace with the `submitInquiry` server function described in
-   docs/features/public-signup/backend.md. That function — not this page — owns
-   the honeypot, the dwell nonce, Turnstile, the rate limiter, server-derived
-   tenancy, and the idempotency key. The browser must never talk to Supabase
-   from this route: the anon key ships in the client bundle and `inquiries` is
-   deliberately closed to `anon` entirely (README.md D4 / C1).
-
-   Blocked on the `inquiries` table (README.md D2). Do not create it here.
+   This component's only security responsibilities are to carry the token and
+   to render the honeypot. It must never decide anything.
    ──────────────────────────────────────────────────────────────────────────── */
 
-const STUB_LATENCY_MS = 900
+/**
+ * Padding on the server's dwell floor.
+ *
+ * The floor is measured server-side from the moment the token was issued; we
+ * measure from the moment we received it, which is strictly later. So waiting
+ * `floor + margin` on our clock guarantees the server's own elapsed time has
+ * passed, with no agreement between the two clocks required. The margin only
+ * covers the round trip.
+ *
+ * This exists so a fast, confident human — autofill, a returning draft, one
+ * tap — is not silently swallowed by a control aimed at scripts.
+ */
+const DWELL_MARGIN_MS = 300
 
-/** Type this in the message box to exercise the failure state on purpose. */
-const STUB_FAILURE_PHRASE = "simulate error"
-
-async function submitInquiryStub(values: InquiryValues): Promise<void> {
-    await new Promise((resolve) => setTimeout(resolve, STUB_LATENCY_MS))
-    if (values.message.trim().toLowerCase() === STUB_FAILURE_PHRASE) {
-        throw new Error("Simulated failure — the stub never reached a server.")
-    }
+type IssuedToken = {
+    formToken: string
+    dwellFloorMs: number
+    receivedAt: number
 }
+
+/**
+ * A refusal the server explained, as opposed to a connection that dropped.
+ * Carries copy the user can act on.
+ */
+class SubmitRejected extends Error {}
+
+const CLOSED_MESSAGE =
+    "Sign-ups aren't open at the moment — that's on our calendar, not on anything you did. Please call or email the parish office and someone will tell you when the next group starts."
+
+const UNAVAILABLE_MESSAGE =
+    "Something went wrong on our end, not yours. Your answers are still on this page. Try again in a moment, or email us and we'll take it from there."
+
+const DROPPED_MESSAGE =
+    "That didn't send — it looks like the connection dropped. Your answers are still here. Try again?"
 
 /* ──────────────────────────────────────────────────────────────────────────── */
 
@@ -224,10 +247,65 @@ export function SignupForm() {
         DRAFT_PERSIST_KEYS,
     )
 
+    // The honeypot is read from the DOM rather than from form state so it
+    // never enters the draft, never re-renders anything, and stays invisible
+    // to anyone reading the component's data flow.
+    const honeypotRef = useRef<HTMLInputElement>(null)
+    const tokenRef = useRef<IssuedToken | null>(null)
+
+    const requestToken = useCallback(async (): Promise<IssuedToken> => {
+        const issued = await issueInquiryFormToken()
+        const next: IssuedToken = { ...issued, receivedAt: Date.now() }
+        tokenRef.current = next
+        return next
+    }, [])
+
+    // Fetched on mount, not rendered into the HTML: a token baked into a page
+    // a CDN can cache would hand every visitor the same submission id and the
+    // same long-expired clock.
+    useEffect(() => {
+        requestToken().catch(() => {
+            // Non-fatal here. Submitting retries once and surfaces a real
+            // error if that fails too — far better than posting without a
+            // token, which the server silently discards.
+        })
+    }, [requestToken])
+
+    const sendInquiry = useCallback(
+        async (value: InquiryValues): Promise<void> => {
+            const issued = tokenRef.current ?? (await requestToken())
+
+            const waitMs =
+                issued.dwellFloorMs +
+                DWELL_MARGIN_MS -
+                (Date.now() - issued.receivedAt)
+            if (waitMs > 0) {
+                await new Promise((resolve) => setTimeout(resolve, waitMs))
+            }
+
+            const result = await submitInquiry({
+                data: {
+                    ...value,
+                    formToken: issued.formToken,
+                    website: honeypotRef.current?.value ?? "",
+                },
+            })
+
+            if (!result.ok) {
+                throw new SubmitRejected(
+                    result.code === "signups_closed"
+                        ? CLOSED_MESSAGE
+                        : UNAVAILABLE_MESSAGE,
+                )
+            }
+        },
+        [requestToken],
+    )
+
     const form = useForm({
         defaultValues: INQUIRY_DEFAULTS,
         onSubmit: async ({ value }) => {
-            await submitInquiryStub(value)
+            await sendInquiry(value)
         },
     })
 
@@ -329,10 +407,13 @@ export function SignupForm() {
             draft.clear()
             await navigate({ to: "/becoming-catholic/thank-you" })
         } catch (error) {
+            // A refusal the server explained keeps its own copy. Anything else
+            // is a dropped connection, and saying so is more useful — and more
+            // honest — than blaming "our end" for the user's train tunnel.
             setSubmitError(
-                error instanceof Error && error.message
-                    ? "Something went wrong on our end, not yours. Your answers are still on this page. Try again in a moment, or email us and we'll take it from there."
-                    : "That didn't send — it looks like the connection dropped. Your answers are still here. Try again?",
+                error instanceof SubmitRejected
+                    ? error.message
+                    : DROPPED_MESSAGE,
             )
         } finally {
             setIsSending(false)
@@ -352,6 +433,41 @@ export function SignupForm() {
     return (
         <>
             <form noValidate onSubmit={handleSubmit}>
+                {/* The honeypot.
+
+                    Positioned off-screen rather than `display: none` — the
+                    cruder bots skip anything the CSS hides outright, and this
+                    field only earns its keep if they fill it in.
+
+                    `aria-hidden` and `tabIndex={-1}` keep it out of the
+                    screen-reader tree and out of the tab order, so no human
+                    can reach it by accident. `autoComplete="off"` stops a
+                    browser's own autofill from tripping it, which would fail a
+                    genuine submission silently. */}
+                <div
+                    aria-hidden="true"
+                    style={{
+                        position: "absolute",
+                        left: "-9999px",
+                        width: "1px",
+                        height: "1px",
+                        overflow: "hidden",
+                    }}
+                >
+                    <label htmlFor={`${prefix}-website`}>
+                        Leave this field empty
+                        <input
+                            ref={honeypotRef}
+                            id={`${prefix}-website`}
+                            name="website"
+                            type="text"
+                            defaultValue=""
+                            tabIndex={-1}
+                            autoComplete="off"
+                        />
+                    </label>
+                </div>
+
                 {/* The error summary. Rendered only after a failed submit. */}
                 {summaryItems.length > 0 && (
                     <div
