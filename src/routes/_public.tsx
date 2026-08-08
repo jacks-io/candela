@@ -62,7 +62,7 @@ function PublicError() {
                         <>
                             Or call{" "}
                             <a href={PARISH.phoneHref}>{PARISH.phoneDisplay}</a>{" "}
-                            — or email{" "}
+                            ({PARISH.officeHoursShort}) — or email{" "}
                             <a href={`mailto:${PARISH.email}`}>
                                 {PARISH.email}
                             </a>

@@ -152,6 +152,20 @@ export function NarthexFooter() {
                 </a>
                 .
             </p>
+            {/*
+                Office hours accompany every invitation to phone. "Call us" on
+                its own sends someone to a voicemail box at 7pm on a Saturday,
+                which reads as the parish not answering.
+            */}
+            <p className="mt-1">
+                The office is open {PARISH.officeHoursShort}.
+            </p>
+            <address className="mt-3 not-italic">
+                {PARISH.address.street}
+                <br />
+                {PARISH.address.city}, {PARISH.address.state}{" "}
+                {PARISH.address.zip}
+            </address>
         </footer>
     )
 }
