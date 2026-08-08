@@ -7,6 +7,7 @@ import {
     userAgentFamily,
     verifyFormToken,
 } from "@/lib/server/inquiry-abuse"
+import { notifyInquiry } from "@/lib/server/inquiry-notify"
 import { buildInquiryRecord } from "@/lib/server/inquiry-record"
 import { callSubmitInquiry } from "@/lib/server/inquiry-write"
 
@@ -61,8 +62,10 @@ type LogEvent = {
     uaFamily?: string
     inquiryId?: string | null
     dwellMs?: number
-    latencyMs: number
+    latencyMs?: number
     pgCode?: string
+    staffAlert?: string
+    acknowledgement?: string
 }
 
 /**
@@ -143,6 +146,34 @@ export const submitInquiry = createServerFn({ method: "POST" })
             latencyMs: Date.now() - startedAt,
             pgCode: result.pgCode,
         })
+
+        // Notify on a genuine acceptance ONLY.
+        //
+        // Not on `duplicate`: a second submission of the same identity must not
+        // produce a second email, or the duplicate path becomes the amplifier
+        // the rate limiter exists to prevent. Not on `rate_limited` either,
+        // for the same reason.
+        //
+        // Awaited rather than fire-and-forget because serverless functions can
+        // be frozen the moment the response is returned, which silently drops
+        // in-flight work. It cannot change the response: notifyInquiry never
+        // rejects, and its result is deliberately discarded — a uniform reply
+        // is what stops this endpoint being an oracle for whether an address
+        // is known.
+        if (result.outcome === "accepted") {
+            const notified = await notifyInquiry({
+                inquiryId: result.inquiryId ?? null,
+                email: data.email ?? null,
+            })
+            logInquiryEvent({
+                outcome: "notified",
+                fingerprint: fingerprint.hex.slice(0, 12),
+                uaFamily: userAgentFamily(userAgent),
+                inquiryId: result.inquiryId,
+                staffAlert: notified.staff,
+                acknowledgement: notified.ack,
+            })
+        }
 
         switch (result.outcome) {
             case "accepted":

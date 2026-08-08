@@ -40,10 +40,23 @@ export const PARISH = {
 /**
  * Canonical origin for `<link rel="canonical">` and Open Graph URLs.
  *
- * TODO(pre-launch): set VITE_PUBLIC_SITE_URL to the real deployed origin once
- * the Vercel domain is decided. Getting this wrong means canonical and OG tags
- * point somewhere that does not serve this page, which suppresses the search
- * result the whole "Becoming Catholic" naming decision was made to win.
+ * One subdomain of the product domain per parish:
+ *
+ *     stmichaelparish.candela.church/becoming-catholic
+ *
+ * This is a tenancy decision as much as a hosting one. The hostname identifies
+ * the parish, so when a second parish arrives it gets its own subdomain rather
+ * than a path segment or a query string — and the public route can eventually
+ * resolve `parish_id` from the host instead of the build-time constants above.
+ *
+ * Overridable per environment via VITE_PUBLIC_SITE_URL, which preview
+ * deployments need: a canonical tag pointing at production from a preview build
+ * tells search engines to index the wrong origin.
+ *
+ * NOTE: `candela.church` (the bare product domain) is the EMAIL sending domain,
+ * which is deliberately separate. Mail reputation and page hosting should not
+ * share a domain's DNS.
  */
 export const PUBLIC_SITE_URL =
-    import.meta.env.VITE_PUBLIC_SITE_URL ?? "https://saintmichaelparish.org"
+    import.meta.env.VITE_PUBLIC_SITE_URL ??
+    "https://stmichaelparish.candela.church"
