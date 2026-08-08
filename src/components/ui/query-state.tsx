@@ -137,8 +137,20 @@ export function QueryState<TData, TError = Error>({
         }
     }, [queryError])
 
-    // 1. Error.
-    if (query.isError) {
+    // 1. Error — but ONLY when there is nothing good to show.
+    //
+    // TanStack Query keeps the last successful `data` populated while a
+    // background refetch runs, and sets `isError` if that refetch fails. Testing
+    // `isError` first would therefore throw away a perfectly good cached roster
+    // the moment a refresh blipped — replacing a working screen with an error
+    // card, which is a worse outcome than the stale list and exactly the kind of
+    // regression this component exists to prevent.
+    //
+    // So: a failed refetch over existing data falls through to the data branch.
+    // Only a query that has never succeeded renders the error.
+    const hasData = query.data !== undefined
+
+    if (query.isError && !hasData) {
         const ctx: QueryErrorContext<TError> = {
             error: query.error as TError,
             retry: () => void query.refetch?.(),
@@ -162,8 +174,9 @@ export function QueryState<TData, TError = Error>({
         return <>{pending ?? <DefaultPending className={pendingClassName} />}</>
     }
 
-    // Settled and not errored, so data is present. TanStack Query does not
-    // express that in the type, hence the assertion.
+    // Either settled successfully, or a refetch failed over data we already
+    // have. Both mean `data` is present; TanStack Query does not express that in
+    // the type, hence the assertion.
     const data = query.data as TData
 
     // 3. Empty — only when the caller supplied a treatment for it.

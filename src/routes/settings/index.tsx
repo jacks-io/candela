@@ -29,6 +29,7 @@ import { AddressAutocomplete } from "@/components/address-autocomplete"
 import PageContainer from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
 import { FormField } from "@/components/ui/field"
+import { QueryState } from "@/components/ui/query-state"
 import {
     Select,
     SelectContent,
@@ -102,11 +103,19 @@ function SettingsPage() {
     const { user, hasPermission } = useAuth()
     const canEditSettings = hasPermission("settings:edit")
     const canManageUsers = hasPermission("users:manage")
-    const { data: parish, isLoading: parishLoading } = useParish(user?.parishId)
+    // `useParish` and `useTeam` are DISABLED until the user (and its parishId)
+    // resolves, and a disabled query is `isPending` forever — feed that to
+    // QueryState and the section pins to a skeleton that never resolves. So
+    // read `isLoading` (pending AND fetching) as the pending flag, which is
+    // exactly what the old `parishLoading` / `teamLoading` booleans were.
+    const parishQuery = useParish(user?.parishId)
+    const parishState = { ...parishQuery, isPending: parishQuery.isLoading }
+    const { data: parish } = parishQuery
     const { data: stages } = useStages()
-    const { data: cohorts, isLoading: cohortsLoading } = useCohorts()
+    const cohortsQuery = useCohorts()
     const { data: participants } = useParticipants()
-    const { data: team, isLoading: teamLoading } = useTeam(user?.parishId)
+    const teamQuery = useTeam(user?.parishId)
+    const teamState = { ...teamQuery, isPending: teamQuery.isLoading }
 
     const [activeSheet, setActiveSheet] = useState<SettingsSheet>(null)
     const [editingMember, setEditingMember] = useState<{
@@ -170,36 +179,48 @@ function SettingsPage() {
                             ) : null
                         }
                     />
-                    {parishLoading ? (
-                        <LoadingPulse />
-                    ) : parish ? (
-                        <div className="card-elevated p-6">
-                            <h3
-                                className="text-2xl font-semibold leading-snug md:text-3xl"
-                                style={{ fontFamily: "var(--font-heading)" }}
-                            >
-                                {parish.name}
-                            </h3>
-                            <p className="mt-1.5 text-sm text-muted-foreground">
-                                {[
-                                    parish.address,
-                                    parish.city,
-                                    parish.state,
-                                    parish.zip,
-                                ]
-                                    .filter(Boolean)
-                                    .join(", ") || "No address set"}
-                                {parish.phone && (
-                                    <>
-                                        {" \u00b7 "}
-                                        {parish.phone}
-                                    </>
-                                )}
-                            </p>
-                        </div>
-                    ) : (
-                        <EmptyCard message="Parish not found" />
-                    )}
+                    {/*
+                        "Parish not found" used to be what a failed read looked
+                        like too — the same card for "no such parish" and "the
+                        database is unreachable" (BACKLOG UX-1). The empty
+                        branch below now means only the former.
+                    */}
+                    <QueryState
+                        query={parishState}
+                        error="your parish details"
+                        pending={<LoadingPulse />}
+                        isEmpty={(p) => !p}
+                        empty={<EmptyCard message="Parish not found" />}
+                    >
+                        {(parishRecord) => (
+                            <div className="card-elevated p-6">
+                                <h3
+                                    className="text-2xl font-semibold leading-snug md:text-3xl"
+                                    style={{
+                                        fontFamily: "var(--font-heading)",
+                                    }}
+                                >
+                                    {parishRecord.name}
+                                </h3>
+                                <p className="mt-1.5 text-sm text-muted-foreground">
+                                    {[
+                                        parishRecord.address,
+                                        parishRecord.city,
+                                        parishRecord.state,
+                                        parishRecord.zip,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(", ") || "No address set"}
+                                    {parishRecord.phone && (
+                                        <>
+                                            {" \u00b7 "}
+                                            {parishRecord.phone}
+                                        </>
+                                    )}
+                                </p>
+                            </div>
+                        )}
+                    </QueryState>
                 </section>
 
                 {/* 2. Stage Tracks — OCIA + Confirmation pipelines */}
@@ -232,12 +253,19 @@ function SettingsPage() {
                         icon={<Calendar size={18} />}
                         title="Cohort Years"
                     />
-                    <CohortSection
-                        cohorts={cohorts ?? []}
-                        participants={participants ?? []}
-                        loading={cohortsLoading}
-                        canEdit={canEditSettings}
-                    />
+                    <QueryState
+                        query={cohortsQuery}
+                        error="your cohort years"
+                        pending={<LoadingPulse />}
+                    >
+                        {(cohorts) => (
+                            <CohortSection
+                                cohorts={cohorts}
+                                participants={participants ?? []}
+                                canEdit={canEditSettings}
+                            />
+                        )}
+                    </QueryState>
                 </section>
 
                 {/* 4. Team */}
@@ -258,16 +286,30 @@ function SettingsPage() {
                             ) : null
                         }
                     />
-                    <TeamSection
-                        team={team ?? []}
-                        loading={teamLoading}
-                        currentUserId={user?.id}
-                        canManage={canManageUsers}
-                        onEditMember={(member) => {
-                            setEditingMember(member)
-                            setActiveSheet("editTeamMember")
-                        }}
-                    />
+                    {/*
+                        No `empty` prop: TeamSection's own "No team members yet"
+                        card sits INSIDE its view-only wrapper, and hoisting it
+                        up here would drop that wrapper for read-only staff. The
+                        `?? []` covers the disabled-query case, where the query
+                        is neither pending nor errored and `data` is undefined.
+                    */}
+                    <QueryState
+                        query={teamState}
+                        error="the team list"
+                        pending={<LoadingPulse />}
+                    >
+                        {(team) => (
+                            <TeamSection
+                                team={team ?? []}
+                                currentUserId={user?.id}
+                                canManage={canManageUsers}
+                                onEditMember={(member) => {
+                                    setEditingMember(member)
+                                    setActiveSheet("editTeamMember")
+                                }}
+                            />
+                        )}
+                    </QueryState>
                 </section>
 
                 {/* 5. Kiosk */}
@@ -288,11 +330,20 @@ function SettingsPage() {
                             ) : null
                         }
                     />
-                    {parishLoading ? (
-                        <LoadingPulse />
-                    ) : parish ? (
-                        <KioskDisplay parish={parish} />
-                    ) : null}
+                    {/* Same read as the Parish section; `empty` stays null, as
+                        it was, because a parish with no record has no PIN to
+                        show. */}
+                    <QueryState
+                        query={parishState}
+                        error="the kiosk settings"
+                        pending={<LoadingPulse />}
+                        isEmpty={(p) => !p}
+                        empty={null}
+                    >
+                        {(parishRecord) => (
+                            <KioskDisplay parish={parishRecord} />
+                        )}
+                    </QueryState>
                 </section>
 
                 {/* 6. Data Management */}
@@ -515,15 +566,15 @@ function TrackPipeline({
 
 // ─── Cohort Section (inline editing) ──────────────────────────────────────────
 
+// Pending and error are the caller's QueryState, not this component's job — it
+// receives settled rows or is not rendered at all.
 function CohortSection({
     cohorts,
     participants,
-    loading,
     canEdit,
 }: {
     cohorts: Array<{ id: string; name: string; isActive: boolean }>
     participants: Array<{ cohortYear: string }>
-    loading: boolean
     canEdit: boolean
 }) {
     const { user } = useAuth()
@@ -584,8 +635,6 @@ function CohortSection({
             setConfirmDelete(null)
         }
     }
-
-    if (loading) return <LoadingPulse />
 
     const activeCohort = cohorts.find((c) => c.isActive)
     const inactiveCohorts = cohorts.filter((c) => !c.isActive)
@@ -802,15 +851,15 @@ function CohortSection({
 
 // ─── Team Section ─────────────────────────────────────────────────────────────
 
+// Pending and error are the caller's QueryState, not this component's job — it
+// receives settled rows or is not rendered at all.
 function TeamSection({
     team,
-    loading,
     currentUserId,
     canManage,
     onEditMember,
 }: {
     team: Array<{ id: string; fullName: string; email: string; role: string }>
-    loading: boolean
     currentUserId: string | undefined
     canManage: boolean
     onEditMember: (member: {
@@ -840,8 +889,6 @@ function TeamSection({
             queryClient.invalidateQueries({ queryKey: ["team"] })
         }
     }
-
-    if (loading) return <LoadingPulse />
 
     return (
         <div className={!canManage ? "opacity-60" : ""}>

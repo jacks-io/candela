@@ -11,6 +11,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools"
 import { useEffect } from "react"
 import Header from "../components/Header"
+import { ErrorState } from "../components/ui/error-state"
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools"
 import TanStackQueryProvider from "../integrations/tanstack-query/root-provider"
 import { AuthProvider, useAuth } from "../lib/auth"
@@ -45,8 +46,48 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         ],
     }),
     component: RootComponent,
+    errorComponent: AppError,
     shellComponent: RootDocument,
 })
+
+/**
+ * The authenticated app's error boundary — the one the staff shell never had.
+ *
+ * BACKLOG UX-1: there were zero `errorComponent`s and zero React error
+ * boundaries in the app, so any render-time throw white-screened it. A blank
+ * page tells a catechist nothing, least of all whether the attendance they just
+ * took was saved.
+ *
+ * It hangs off the ROOT rather than a shared authenticated layout because there
+ * is no such layout: `/`, `/participants`, `/sessions`, `/reports` and
+ * `/settings` are all direct children of the root. Public pages never reach
+ * this — `_public.tsx` declares its own `errorComponent`, and the nearest
+ * boundary wins — so the copy below is written for staff, not for a stranger.
+ *
+ * Rendering here means the route's component tree (and with it the header and
+ * sidebar) is gone, so the recovery has to be self-contained: reload, or a
+ * plain anchor back to the dashboard. `<Link>` would need a live router match
+ * that the throw took out.
+ */
+function AppError() {
+    return (
+        <main className="mx-auto max-w-2xl px-4 py-20 md:px-8">
+            <ErrorState
+                title="This screen stopped working"
+                description="Something failed while drawing the page. Nothing you entered has been lost, and nothing was changed. Reloading usually clears it."
+                onRetry={() => window.location.reload()}
+                retryLabel="Reload the page"
+                contact={
+                    <>
+                        Or go back to the <a href="/">dashboard</a>. If it keeps
+                        happening, note what you were doing and tell your parish
+                        administrator.
+                    </>
+                }
+            />
+        </main>
+    )
+}
 
 function RootComponent() {
     const matches = useMatches()

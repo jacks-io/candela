@@ -12,6 +12,7 @@ import { SessionCalendar } from "@/components/sessions/session-calendar"
 import { SessionCard } from "@/components/sessions/session-card"
 import { SessionDetailModal } from "@/components/sessions/session-detail-modal"
 import { UpcomingSessionBanner } from "@/components/sessions/upcoming-session-banner"
+import { QueryState } from "@/components/ui/query-state"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { usePersistedState } from "@/hooks/use-persisted-state"
 import { useAllAttendance, useSessions } from "@/hooks/use-sessions"
@@ -69,7 +70,10 @@ function SessionsList({
     const navigate = useNavigate()
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
-    const { data: sessions, isLoading } = useSessions(activeCohort?.id)
+    // The whole result, not just `data` — the calendar below reads its error
+    // and pending flags through QueryState.
+    const sessionsQuery = useSessions(activeCohort?.id)
+    const { data: sessions } = sessionsQuery
     const { data: allAttendance } = useAllAttendance(activeCohort?.id)
 
     const attendance = allAttendance ?? []
@@ -170,167 +174,185 @@ function SessionsList({
                 </button>
             </div>
 
-            {isLoading && (
-                <div className="flex items-center justify-center py-12">
-                    <Loader2 className="animate-spin text-muted-foreground" />
-                </div>
-            )}
-
-            {!isLoading && (
-                <>
-                    {/* Empty cohort — encourage first session */}
-                    {sessions && sessions.length === 0 && (
-                        <button
-                            type="button"
-                            onClick={handleNewSession}
-                            className="group relative mb-8 block w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-dashed border-gold/30 text-left transition-all duration-300 hover:border-gold/60 hover:shadow-lg dark:border-gold/20 dark:hover:border-gold/40"
-                        >
-                            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/[0.04] via-transparent to-gold/[0.02] transition-opacity duration-300 group-hover:from-gold/[0.08] group-hover:to-gold/[0.04]" />
-                            <div className="relative flex flex-col items-center px-8 py-8 text-center md:py-10">
-                                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gold/[0.08] text-gold/60 transition-all duration-300 group-hover:scale-110 group-hover:bg-gold/[0.14] group-hover:text-gold">
-                                    <CalendarDays size={30} />
-                                </div>
-                                <p
-                                    className="mt-5 text-xl font-semibold tracking-tight text-foreground md:text-2xl"
-                                    style={{
-                                        fontFamily: "var(--font-heading)",
-                                    }}
-                                >
-                                    Schedule your first session
-                                </p>
-                                <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
-                                    Create a session to start tracking
-                                    attendance and keeping your OCIA journey on
-                                    schedule.
-                                </p>
-                                <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/[0.06] px-5 py-2.5 text-sm font-medium text-gold transition-all duration-300 group-hover:border-gold/50 group-hover:bg-gold group-hover:text-white">
-                                    <Plus size={16} />
-                                    Create Session
-                                </span>
-                            </div>
-                        </button>
-                    )}
-
-                    {/* Next Session banner */}
-                    {nextSession && daysUntilNext !== null && (
-                        <div className="mb-6 animate-fade-up stagger-1">
-                            <h2 className="mb-3 text-xl font-semibold leading-snug">
-                                {nextSession.date === todayStr
-                                    ? "Today's Session"
-                                    : "Next Session"}
-                            </h2>
-                            <UpcomingSessionBanner
-                                session={nextSession}
-                                attendance={attendance}
-                                daysUntil={Math.max(0, daysUntilNext)}
-                                onSelect={handleSessionSelect}
-                            />
-                        </div>
-                    )}
-
-                    {/* Section title + view toggle */}
-                    <div className="animate-fade-up stagger-2 mb-4 flex items-center justify-between">
-                        <h2 className="text-xl font-semibold leading-snug text-muted-foreground">
-                            {viewMode === "calendar"
-                                ? "Calendar"
-                                : "Past Sessions"}
-                        </h2>
-                        <div className="flex rounded-lg border border-border p-0.5">
-                            <button
-                                type="button"
-                                onClick={() => setViewMode("calendar")}
-                                className={`rounded-md p-1.5 transition-colors ${
-                                    viewMode === "calendar"
-                                        ? "bg-accent text-foreground"
-                                        : "text-muted-foreground hover:text-foreground"
-                                }`}
-                                title="Calendar view"
-                            >
-                                <CalendarDays size={16} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setViewMode("cards")}
-                                className={`rounded-md p-1.5 transition-colors ${
-                                    viewMode === "cards"
-                                        ? "bg-accent text-foreground"
-                                        : "text-muted-foreground hover:text-foreground"
-                                }`}
-                                title="Card view"
-                            >
-                                <LayoutGrid size={16} />
-                            </button>
-                        </div>
+            {/*
+                Loading · error · data. Deliberately no `empty` prop: a cohort
+                with no sessions is not an exclusive state here — the "Schedule
+                your first session" card renders ABOVE a calendar and view
+                toggle that stay put. That treatment therefore stays inside the
+                data branch, exactly where it was. What changes is that a failed
+                fetch now says so instead of rendering the same first-run
+                invitation as a genuinely empty schedule (BACKLOG UX-1).
+            */}
+            <QueryState
+                query={sessionsQuery}
+                error="the session schedule"
+                pending={
+                    <div className="flex items-center justify-center py-12">
+                        <Loader2 className="animate-spin text-muted-foreground" />
                     </div>
+                }
+            >
+                {() => (
+                    <>
+                        {/* Empty cohort — encourage first session */}
+                        {sessions && sessions.length === 0 && (
+                            <button
+                                type="button"
+                                onClick={handleNewSession}
+                                className="group relative mb-8 block w-full overflow-hidden rounded-[var(--radius-card)] border-2 border-dashed border-gold/30 text-left transition-all duration-300 hover:border-gold/60 hover:shadow-lg dark:border-gold/20 dark:hover:border-gold/40"
+                            >
+                                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-gold/[0.04] via-transparent to-gold/[0.02] transition-opacity duration-300 group-hover:from-gold/[0.08] group-hover:to-gold/[0.04]" />
+                                <div className="relative flex flex-col items-center px-8 py-8 text-center md:py-10">
+                                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gold/[0.08] text-gold/60 transition-all duration-300 group-hover:scale-110 group-hover:bg-gold/[0.14] group-hover:text-gold">
+                                        <CalendarDays size={30} />
+                                    </div>
+                                    <p
+                                        className="mt-5 text-xl font-semibold tracking-tight text-foreground md:text-2xl"
+                                        style={{
+                                            fontFamily: "var(--font-heading)",
+                                        }}
+                                    >
+                                        Schedule your first session
+                                    </p>
+                                    <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted-foreground">
+                                        Create a session to start tracking
+                                        attendance and keeping your OCIA journey
+                                        on schedule.
+                                    </p>
+                                    <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/[0.06] px-5 py-2.5 text-sm font-medium text-gold transition-all duration-300 group-hover:border-gold/50 group-hover:bg-gold group-hover:text-white">
+                                        <Plus size={16} />
+                                        Create Session
+                                    </span>
+                                </div>
+                            </button>
+                        )}
 
-                    {/* Calendar view */}
-                    {viewMode === "calendar" && (
-                        <SessionCalendar
-                            sessions={sessions ?? []}
-                            onSessionClick={handleSessionSelect}
-                            onDateClick={handleDateClick}
-                        />
-                    )}
+                        {/* Next Session banner */}
+                        {nextSession && daysUntilNext !== null && (
+                            <div className="mb-6 animate-fade-up stagger-1">
+                                <h2 className="mb-3 text-xl font-semibold leading-snug">
+                                    {nextSession.date === todayStr
+                                        ? "Today's Session"
+                                        : "Next Session"}
+                                </h2>
+                                <UpcomingSessionBanner
+                                    session={nextSession}
+                                    attendance={attendance}
+                                    daysUntil={Math.max(0, daysUntilNext)}
+                                    onSelect={handleSessionSelect}
+                                />
+                            </div>
+                        )}
 
-                    {/* Cards view */}
-                    {viewMode === "cards" && (
-                        <>
-                            {/* Remaining upcoming (skip the first — it's in the banner) */}
-                            {remainingUpcoming.length > 0 && (
-                                <div className="mb-8">
-                                    <h2 className="mb-3 text-lg font-semibold leading-snug">
-                                        Upcoming
-                                    </h2>
+                        {/* Section title + view toggle */}
+                        <div className="animate-fade-up stagger-2 mb-4 flex items-center justify-between">
+                            <h2 className="text-xl font-semibold leading-snug text-muted-foreground">
+                                {viewMode === "calendar"
+                                    ? "Calendar"
+                                    : "Past Sessions"}
+                            </h2>
+                            <div className="flex rounded-lg border border-border p-0.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode("calendar")}
+                                    className={`rounded-md p-1.5 transition-colors ${
+                                        viewMode === "calendar"
+                                            ? "bg-accent text-foreground"
+                                            : "text-muted-foreground hover:text-foreground"
+                                    }`}
+                                    title="Calendar view"
+                                >
+                                    <CalendarDays size={16} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setViewMode("cards")}
+                                    className={`rounded-md p-1.5 transition-colors ${
+                                        viewMode === "cards"
+                                            ? "bg-accent text-foreground"
+                                            : "text-muted-foreground hover:text-foreground"
+                                    }`}
+                                    title="Card view"
+                                >
+                                    <LayoutGrid size={16} />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Calendar view */}
+                        {viewMode === "calendar" && (
+                            <SessionCalendar
+                                sessions={sessions ?? []}
+                                onSessionClick={handleSessionSelect}
+                                onDateClick={handleDateClick}
+                            />
+                        )}
+
+                        {/* Cards view */}
+                        {viewMode === "cards" && (
+                            <>
+                                {/* Remaining upcoming (skip the first — it's in the banner) */}
+                                {remainingUpcoming.length > 0 && (
+                                    <div className="mb-8">
+                                        <h2 className="mb-3 text-lg font-semibold leading-snug">
+                                            Upcoming
+                                        </h2>
+                                        <div className="space-y-2">
+                                            {remainingUpcoming.map(
+                                                (session) => (
+                                                    <SessionCard
+                                                        key={session.id}
+                                                        session={session}
+                                                        variant="upcoming"
+                                                        attendance={attendance}
+                                                        onSelect={
+                                                            handleSessionSelect
+                                                        }
+                                                    />
+                                                ),
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Past */}
+                                {past.length > 0 ? (
                                     <div className="space-y-2">
-                                        {remainingUpcoming.map((session) => (
+                                        {past.map((session) => (
                                             <SessionCard
                                                 key={session.id}
                                                 session={session}
-                                                variant="upcoming"
+                                                variant="past"
                                                 attendance={attendance}
                                                 onSelect={handleSessionSelect}
                                             />
                                         ))}
                                     </div>
-                                </div>
-                            )}
-
-                            {/* Past */}
-                            {past.length > 0 ? (
-                                <div className="space-y-2">
-                                    {past.map((session) => (
-                                        <SessionCard
-                                            key={session.id}
-                                            session={session}
-                                            variant="past"
-                                            attendance={attendance}
-                                            onSelect={handleSessionSelect}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="flex flex-col items-center rounded-[var(--radius-card)] border-2 border-dashed border-border/40 px-8 py-12 text-center">
-                                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground/50">
-                                        <CalendarDays size={26} />
+                                ) : (
+                                    <div className="flex flex-col items-center rounded-[var(--radius-card)] border-2 border-dashed border-border/40 px-8 py-12 text-center">
+                                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/40 text-muted-foreground/50">
+                                            <CalendarDays size={26} />
+                                        </div>
+                                        <p
+                                            className="mt-4 text-lg font-semibold tracking-tight text-foreground"
+                                            style={{
+                                                fontFamily:
+                                                    "var(--font-heading)",
+                                            }}
+                                        >
+                                            No past sessions yet
+                                        </p>
+                                        <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
+                                            Completed sessions and their
+                                            attendance records will appear here.
+                                        </p>
                                     </div>
-                                    <p
-                                        className="mt-4 text-lg font-semibold tracking-tight text-foreground"
-                                        style={{
-                                            fontFamily: "var(--font-heading)",
-                                        }}
-                                    >
-                                        No past sessions yet
-                                    </p>
-                                    <p className="mt-1.5 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                                        Completed sessions and their attendance
-                                        records will appear here.
-                                    </p>
-                                </div>
-                            )}
-                        </>
-                    )}
-                </>
-            )}
+                                )}
+                            </>
+                        )}
+                    </>
+                )}
+            </QueryState>
 
             {/* Modals */}
             <SessionDetailModal

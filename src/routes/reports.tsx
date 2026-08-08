@@ -18,12 +18,15 @@ import { createPortal } from "react-dom"
 import { AttendanceAreaChart } from "@/components/attendance-area-chart"
 import PageContainer from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
+import { ErrorState } from "@/components/ui/error-state"
+import { QueryState } from "@/components/ui/query-state"
 import { useCohorts } from "@/hooks/use-cohorts"
 import { useParticipants } from "@/hooks/use-participants"
 import { useAllAttendance, useSessions } from "@/hooks/use-sessions"
 import { useSponsors } from "@/hooks/use-sponsors"
 import { useStages } from "@/hooks/use-stages"
 import { useAuth } from "@/lib/auth"
+import { combineQueries } from "@/lib/combine-queries"
 import {
     exportAttendance,
     exportAttendanceSummary,
@@ -52,10 +55,10 @@ function ReportsPage() {
     const canExport = hasPermission("export")
     const { data: cohorts } = useCohorts()
     const activeCohort = cohorts?.find((c) => c.isActive)
-    const { data: participants, isLoading: loadingP } = useParticipants()
-    const { data: sessions, isLoading: loadingS } = useSessions(
-        activeCohort?.id,
-    )
+    const participantsQuery = useParticipants()
+    const { data: participants } = participantsQuery
+    const sessionsQuery = useSessions(activeCohort?.id)
+    const { data: sessions } = sessionsQuery
     const { data: stages } = useStages()
     const { data: sponsors } = useSponsors(activeCohort?.id)
     const { data: allAttendance } = useAllAttendance(activeCohort?.id)
@@ -250,11 +253,40 @@ function ReportsPage() {
         }
     }, [pastSessionStats])
 
-    if (loadingP || loadingS) {
+    // Every number on this page is derived from the roster and the schedule, so
+    // there is no partial view worth painting: it is one surface, gated once.
+    //
+    // Error is checked ahead of pending, which is the whole fix here. Failing,
+    // this page used to render "0 sessions · 0% attendance" — indistinguishable
+    // from a real, empty program, and a number a director might act on
+    // (BACKLOG UX-1). The guard below runs only while pending or errored, so
+    // the data branch is unreachable; the page body follows it.
+    const reportData = combineQueries([participantsQuery, sessionsQuery])
+
+    if (reportData.isPending || reportData.isError) {
         return (
-            <main className="flex items-center justify-center py-20">
-                <Loader2 className="animate-spin text-muted-foreground" />
-            </main>
+            <QueryState
+                query={reportData}
+                // The render form, only so the card sits inside the same
+                // centred <main> the spinner uses — PageContainer is itself a
+                // <main>, so it cannot wrap this.
+                error={({ retry, isRetrying }) => (
+                    <main className="mx-auto max-w-2xl px-4 py-20 md:px-8">
+                        <ErrorState
+                            what="the program reports"
+                            onRetry={retry}
+                            isRetrying={isRetrying}
+                        />
+                    </main>
+                )}
+                pending={
+                    <main className="flex items-center justify-center py-20">
+                        <Loader2 className="animate-spin text-muted-foreground" />
+                    </main>
+                }
+            >
+                {() => null}
+            </QueryState>
         )
     }
 
